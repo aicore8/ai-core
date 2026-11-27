@@ -47,6 +47,11 @@ export type Tables = {
     actor: string | null;
     created_at: number;
   };
+  ai_core_money_batches: {
+    id: number | string;
+    batch: number[];
+    created_at: number;
+  };
   ai_core_character_jobs: {
     char_id: number;
     job: string;
@@ -150,6 +155,11 @@ export type TableInserts = {
     balance_after: number | string;
     reason: string;
     actor?: string | null;
+    created_at?: number;
+  };
+  ai_core_money_batches: {
+    id?: number | string;
+    batch: number[];
     created_at?: number;
   };
   ai_core_character_jobs: {

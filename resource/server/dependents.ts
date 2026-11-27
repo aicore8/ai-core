@@ -36,14 +36,20 @@ function dependencies(resource: string): string[] {
 
 /**
  * What stopped with ai-core: resources that stopped in the same moment and depend on ai-core, on a name it
- * `provide`s (qb-core, es_extended, ...), or on another resource of the list (X → ai-inventory → ai-core).
+ * `provide`s (qb-core, es_extended, ...), or on another resource of the list or a name that one provides
+ * (X → ai-inventory → ai-core, Y → ox_inventory).
  */
 function wentWithCore(now: number): string[] {
-  const reached = new Set([SELF]);
-  for (let i = 0; i < GetNumResourceMetadata(SELF, "provide"); i++) {
-    const name = GetResourceMetadata(SELF, "provide", i);
-    if (name) reached.add(name);
-  }
+  const reached = new Set<string>();
+  /** A resource and every name it `provide`s (ai-inventory → ox_inventory, ai-voice → pma-voice). */
+  const reach = (resource: string) => {
+    reached.add(resource);
+    for (let i = 0; i < GetNumResourceMetadata(resource, "provide"); i++) {
+      const name = GetResourceMetadata(resource, "provide", i);
+      if (name) reached.add(name);
+    }
+  };
+  reach(SELF);
   const candidates = [...stoppedAt]
     .filter(([, at]) => now - at <= SAME_MOMENT_MS)
     .map(([name]) => ({ name, deps: dependencies(name) }));
@@ -52,7 +58,7 @@ function wentWithCore(now: number): string[] {
     grew = false;
     for (const c of candidates)
       if (!reached.has(c.name) && c.deps.some((d) => reached.has(d))) {
-        reached.add(c.name);
+        reach(c.name);
         out.push(c.name);
         grew = true;
       }

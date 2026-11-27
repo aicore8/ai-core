@@ -51,13 +51,37 @@ local function refresh(src)
     end
 end
 
+---Per player: a client can run `ExecuteCommand` in a loop; runs past `rate` are dropped silently (TypeScript twin:
+---the lib's `Command`). The console is never limited.
+---@param command table
+---@param src integer
+---@return boolean
+local function take(command, src)
+    if src <= 0 then return true end
+    local now = GetGameTimer()
+    local recent = {}
+    for _, at in ipairs(command.hits[src] or {}) do
+        if now - at < command.rate.windowMs then recent[#recent + 1] = at end
+    end
+    if #recent >= command.rate.count then
+        command.hits[src] = recent
+        return false
+    end
+    recent[#recent + 1] = now
+    command.hits[src] = recent
+    return true
+end
+
 local function listen()
     listening = true
     AddEventHandler('ai-core:playerLoaded', refresh)
     -- Job and gang grades are ACL principals: a command restricted to `ai.job.police` follows them.
     AddEventHandler('ai-core:jobsChanged', refresh)
     AddEventHandler('ai-core:gangsChanged', refresh)
-    AddEventHandler('playerDropped', function() sent[source] = nil end)
+    AddEventHandler('playerDropped', function()
+        sent[source] = nil
+        for _, command in ipairs(commands) do command.hits[source] = nil end
+    end)
     AddEventHandler('onResourceStop', function(name)
         if name ~= resource then return end
         for _, command in ipairs(commands) do
@@ -112,7 +136,7 @@ end
 ---ace `ai.admin`), an ace / principal or a list of them. The handler gets `(source, args, rawLine)`; source 0 is the
 ---server console. Wrong input shows the error and the usage line to the player.
 ---@param name string|string[]
----@param options { help?: string, params?: AiLibCommandParam[], restricted?: boolean|string|string[] }
+---@param options { help?: string, params?: AiLibCommandParam[], restricted?: boolean|string|string[], rate?: { count: integer, windowMs: integer } } `rate`: runs a player may make (default 3 a second)
 ---@param handler fun(source: integer, args: table, raw: string)
 return function(name, options, handler)
     t = t or aiLib.locale('ai-core')
@@ -126,9 +150,13 @@ return function(name, options, handler)
     local params = options.params or {}
     local usage = { '/' .. names[1] }
     for _, p in ipairs(params) do usage[#usage + 1] = p.optional and ('[%s]'):format(p.name) or ('<%s>'):format(p.name) end
-    local command = { names = names, help = options.help or '', params = params, aces = aces, usage = table.concat(usage, ' ') }
+    local command = {
+        names = names, help = options.help or '', params = params, aces = aces, usage = table.concat(usage, ' '),
+        rate = options.rate or { count = 3, windowMs = 1000 }, hits = {},
+    }
     for _, n in ipairs(names) do
         RegisterCommand(n, function(src, raw, line)
+            if not take(command, src) then return end
             if not allowed(src, command, n) then return reply(src, t('COMMAND_NOT_ALLOWED'), 'error') end
             local args = parse(command, raw)
             if type(args) == 'string' then

@@ -2,7 +2,10 @@ import { randomBytes } from "node:crypto";
 import { mysql } from "@aicore8/mysql";
 import { log } from "../log";
 
-/** Whether the batch's marker row is in the DB: committed. Null while the database does not answer. */
+/**
+ * Whether the batch's marker row is in the DB: committed. Null while the database does not answer; any other error
+ * (no table, no rights) is logged and reads as not committed, so the chain never waits on it forever.
+ */
 async function committedBefore(batch: string): Promise<boolean | null> {
   try {
     return (
@@ -11,8 +14,10 @@ async function committedBefore(batch: string): Promise<boolean | null> {
         [batch],
       )) !== null
     );
-  } catch {
-    return null;
+  } catch (error) {
+    if (mysql.health.isConnectionError(error)) return null;
+    log.error("money batch marker could not be read", error);
+    return false;
   }
 }
 
