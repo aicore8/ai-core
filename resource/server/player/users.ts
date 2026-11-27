@@ -1,5 +1,6 @@
 import { mysql } from "@aicore8/mysql";
 import { db } from "../db";
+import { historyOf, recordIdentifiers } from "./identifiers";
 
 /** The account behind a connection: the FiveM id is the key (owner decision), other identifiers ride along. */
 export interface Identity {
@@ -7,6 +8,8 @@ export interface Identity {
   license: string | null;
   discord: string | null;
   name: string;
+  /** Every identifier worth keeping in the account's history (`identifiers.ts`). */
+  history: Array<[string, string]>;
 }
 
 function identifier(source: number, type: string): string | null {
@@ -23,6 +26,7 @@ export function identify(source: number): Identity | null {
     license: identifier(source, "license"),
     discord: identifier(source, "discord"),
     name: (GetPlayerName(String(source)) || "").slice(0, 64),
+    history: historyOf(source),
   };
 }
 
@@ -45,6 +49,7 @@ export async function upsertUser(identity: Identity): Promise<User> {
   });
   if (!row)
     throw new Error(`user row missing after upsert (fivem:${identity.fivem})`);
+  recordIdentifiers(row.id, identity.history);
   return {
     id: row.id,
     fivem: identity.fivem,

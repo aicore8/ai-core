@@ -118,6 +118,13 @@ export type Tables = {
     owner: string;
     created_at: number;
   };
+  ai_core_identifiers: {
+    user_id: number;
+    type: string;
+    value: string;
+    first_seen: number;
+    last_seen: number;
+  };
 };
 
 /** What an INSERT needs: columns with a default, NULL or AUTO_INCREMENT may be left out. */
@@ -237,5 +244,12 @@ export type TableInserts = {
     reason?: string;
     owner?: string;
     created_at?: number;
+  };
+  ai_core_identifiers: {
+    user_id: number;
+    type: string;
+    value: string;
+    first_seen?: number;
+    last_seen?: number;
   };
 };

@@ -186,3 +186,15 @@ CREATE TABLE IF NOT EXISTS `ai_core_pending_items` (
   PRIMARY KEY (`id`),
   KEY `char_id` (`char_id`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Identifier history (player/identifiers.ts): every license / Discord / Steam / Xbox id an account connected with.
+-- Keys: the primary key refreshes last_seen, `value` finds the other accounts behind an identifier.
+CREATE TABLE IF NOT EXISTS `ai_core_identifiers` (
+  `user_id` INT UNSIGNED NOT NULL,
+  `type` VARCHAR(16) NOT NULL,
+  `value` VARCHAR(64) NOT NULL,
+  `first_seen` DATETIME NOT NULL DEFAULT current_timestamp(),
+  `last_seen` DATETIME NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`user_id`, `type`, `value`),
+  KEY `value` (`type`, `value`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
