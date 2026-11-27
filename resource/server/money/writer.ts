@@ -174,8 +174,17 @@ class MoneyWriter {
               mysql.health.whenUp(),
               new Promise((resolve) => setTimeout(resolve, 1000)),
             ]);
-            const done = await committedBefore(id);
-            if (done === true) {
+            // Not sent again until the marker question is answered: resending a batch that did go in would fail on
+            // its marker's unique key and read as lost.
+            let done = await committedBefore(id);
+            while (done === null) {
+              await Promise.all([
+                mysql.health.whenUp(),
+                new Promise((resolve) => setTimeout(resolve, 1000)),
+              ]);
+              done = await committedBefore(id);
+            }
+            if (done) {
               committed = true;
               break;
             }
