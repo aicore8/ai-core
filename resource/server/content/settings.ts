@@ -27,6 +27,8 @@ export interface Settings {
   illegal: { enabled: boolean };
   /** Log every character login (in the world) on channel `login`. */
   loginLog: boolean;
+  /** qb-core's client vehicle callbacks (`QBCore:Server:SpawnVehicle`) for players who are not admins (limited mode). */
+  qbPlayerSpawns: boolean;
   primeTime: PrimeTimeSettings;
   saveIntervalMinutes: number;
   /** `auto` or the resource name of the inventory ai-core's inventory layer uses. */
@@ -129,6 +131,7 @@ export function readSettings(raw: unknown): Settings {
     },
     illegal: { enabled: bool(record(s.illegal).enabled, true) },
     loginLog: bool(s.loginLog, true),
+    qbPlayerSpawns: bool(s.qbPlayerSpawns, false),
     primeTime: readPrimeTime(s.primeTime),
     saveIntervalMinutes: int(s.saveIntervalMinutes, 5, 1, 60),
     inventory: str(s.inventory, "auto", 32),

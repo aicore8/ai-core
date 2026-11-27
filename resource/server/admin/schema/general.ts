@@ -92,6 +92,12 @@ export function generalTab(choices: LayerChoices): TabSpec {
             label: "ADMIN_F_LOGIN_LOG",
             hint: "ADMIN_H_LOGIN_LOG",
           },
+          {
+            widget: "switch",
+            path: "qbPlayerSpawns",
+            label: "ADMIN_F_QB_SPAWNS",
+            hint: "ADMIN_H_QB_SPAWNS",
+          },
         ],
       },
       characterScreenCard,

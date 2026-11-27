@@ -77,6 +77,7 @@ export function settingsFile({
       },
       illegal: { type: "object", fields: { enabled: bool } },
       loginLog: { type: "bool" },
+      qbPlayerSpawns: { type: "bool", optional: true },
       primeTime: {
         type: "object",
         fields: {
@@ -161,6 +162,7 @@ export function settingsFile({
       pvp: true,
       illegal: { enabled: true },
       loginLog: true,
+      qbPlayerSpawns: false,
       refuseOnConflict: true,
       updates: { check: true, ignore: [] },
       recommendations: DEFAULT_RECOMMENDATIONS,

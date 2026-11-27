@@ -73,17 +73,22 @@ function QBCore.Functions.CreateVehicle(source, model, vehtype, coords, warp)
 end
 
 -- qb-core's vehicle callbacks, asked by its client `SpawnVehicle` (admin `/car`, job garages, rentals). Admins spawn
--- any model anywhere. Other loaded players get the limited mode (idea from Kora's `qb-vehicles.lua`, GPL-3.0): only a
--- model of qb-core's shared vehicle list, within 75 m of their ped, once per 2 s, at most 2 alive per player (the
--- oldest goes), all deleted when the player leaves. The spawned car's keys go to the asker.
-local LIMITED_DISTANCE, LIMITED_COOLDOWN, LIMITED_LIVE = 75.0, 2000, 2
-local lastAsk, live = {}, {}
+-- any model anywhere. Other loaded players only while ai-core's panel switch `qbPlayerSpawns` is on (default off), in
+-- a limited mode (idea from Kora's `qb-vehicles.lua`, GPL-3.0): an ordinary model of qb-core's shared vehicle list
+-- (no emergency, military, aircraft, boats, trains or super cars), at their own position when seated (`warp`; no
+-- teleport) or within 10 m otherwise, once per 2 s, at most 2 alive or on the way per player (the oldest goes), all
+-- deleted when the player leaves (also one that finishes spawning after they left). The keys go to the asker.
+local LIMITED_DISTANCE, LIMITED_COOLDOWN, LIMITED_LIVE = 10.0, 2000, 2
+local BLOCKED = {
+    emergency = true, military = true, helicopters = true, planes = true, boats = true, trains = true, super = true,
+}
+local lastAsk, live, pending = {}, {}, {}
 
 ---@param model unknown
----@return boolean
-local function listedModel(model)
-    if type(model) == 'string' then return QBCore.Shared.Vehicles[model:lower()] ~= nil end
-    return type(model) == 'number' and QBCore.Shared.VehicleHashes[model] ~= nil
+---@return table|nil entry qb-core's shared vehicle entry
+local function listedEntry(model)
+    if type(model) == 'string' then return QBCore.Shared.Vehicles[model:lower()] end
+    return type(model) == 'number' and QBCore.Shared.VehicleHashes[model] or nil
 end
 
 ---@param source integer
@@ -101,19 +106,36 @@ local function track(source, vehicle)
     end
 end
 
-for name, kind in pairs({ ['QBCore:Server:SpawnVehicle'] = false, ['QBCore:Server:CreateVehicle'] = 'automobile' }) do
+for name, create in pairs({ ['QBCore:Server:SpawnVehicle'] = false, ['QBCore:Server:CreateVehicle'] = true }) do
     QBCore.Functions.CreateCallback(name, function(source, cb, model, coords, warp)
         if (type(model) ~= 'string' and type(model) ~= 'number') or (coords ~= nil and not vec3(coords)) then return cb(nil) end
+        local entry = listedEntry(model)
         local admin = Bridge.isAdmin(source)
         if not admin then
             local ped = GetPlayerPed(source)
-            if ped == 0 or not QBCore.Functions.GetPlayer(source) or not listedModel(model) then return cb(nil) end
+            if ped == 0 or not QBCore.Functions.GetPlayer(source) or not Bridge.core:QbPlayerSpawns() then return cb(nil) end
+            if not entry or BLOCKED[entry.category] then return cb(nil) end
             local now = GetGameTimer()
             if lastAsk[source] and now - lastAsk[source] < LIMITED_COOLDOWN then return cb(nil) end
+            if (pending[source] or 0) >= LIMITED_LIVE then return cb(nil) end
             lastAsk[source] = now
-            if coords ~= nil and #(vec3(coords) - GetEntityCoords(ped)) > LIMITED_DISTANCE then return cb(nil) end
+            if warp == true then
+                coords = nil
+            elseif coords ~= nil and #(vec3(coords) - GetEntityCoords(ped)) > LIMITED_DISTANCE then
+                return cb(nil)
+            end
+            pending[source] = (pending[source] or 0) + 1
         end
-        local vehicle = spawn(source, model, coords, warp == true, kind or nil, true)
+        local kind = create and (entry and entry.type or 'automobile') or nil
+        local vehicle = spawn(source, model, coords, warp == true, kind, true)
+        if not admin then
+            pending[source] = math.max((pending[source] or 1) - 1, 0)
+            if not GetPlayerName(source) then
+                if vehicle ~= 0 and DoesEntityExist(vehicle) then DeleteEntity(vehicle) end
+                pending[source] = nil
+                return cb(nil)
+            end
+        end
         if vehicle == 0 or not DoesEntityExist(vehicle) then return cb(nil) end
         if not admin then track(source, vehicle) end
         cb(NetworkGetNetworkIdFromEntity(vehicle))
@@ -123,6 +145,7 @@ end
 AddEventHandler('playerDropped', function()
     local src = source
     lastAsk[src] = nil
+    pending[src] = nil
     for _, vehicle in ipairs(live[src] or {}) do
         if DoesEntityExist(vehicle) then DeleteEntity(vehicle) end
     end

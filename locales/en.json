@@ -868,6 +868,8 @@
   "ADMIN_C_PVP_DESC": "Whether players can shoot and hit each other.",
   "ADMIN_F_PVP": "Players can hurt each other",
   "ADMIN_H_PVP": "Off: weapons and fists do no harm between players (NPCs still take damage). /togglepvp flips it in game.",
+  "ADMIN_F_QB_SPAWNS": "QB vehicle spawns for players",
+  "ADMIN_H_QB_SPAWNS": "Lets QB scripts that spawn vehicles from the player's game (job garages, rentals) work for players who are not admins: only ordinary models of the QB vehicle list (no emergency, military, aircraft, boats, trains or super cars), at the player's position, once per 2 s, at most 2 per player, deleted when they leave. Off: only admins.",
   "ADMIN_F_ILLEGAL": "Legal / illegal status",
   "ADMIN_H_ILLEGAL": "Each character can be marked illegal on its Players page; scripts ask it before illegal content. Off: everyone counts as legal.",
   "ADMIN_F_LOGIN_LOG": "Log logins",

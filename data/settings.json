@@ -219,5 +219,6 @@
     "enabled": true
   },
   "loginLog": true,
+  "qbPlayerSpawns": false,
   "warrants": "auto"
 }
