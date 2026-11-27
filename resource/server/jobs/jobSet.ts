@@ -3,6 +3,7 @@ import { CORE, type JobMembership } from "@aicore8/shared";
 import { jobs as jobDefs, settings } from "../content";
 import { log } from "../log";
 import { changeDutyCount } from "./dutyCount";
+import { isStationJob } from "./stations";
 import { addMembership, removeMembership } from "./principals";
 import { deleteJob, saveJob } from "./repo";
 
@@ -79,14 +80,22 @@ export class JobSet {
     );
     this.pushJobs();
     // A new job set to start on duty (QB / ESX `defaultDuty`) takes over when the character is off duty.
-    if (!existing && this.duty === null && def.defaultDuty) this.setDuty(job);
+    if (
+      !existing &&
+      this.duty === null &&
+      def.defaultDuty &&
+      !isStationJob(job)
+    )
+      this.setDuty(job);
     return { ok: true };
   }
 
   /** On load, when no duty was restored: on duty in the first job set to start on duty (QB / ESX `defaultDuty`). */
   startDuty(): void {
     if (this.duty !== null) return;
-    const job = this.list.find((m) => jobDefs.get(m.job)?.defaultDuty)?.job;
+    const job = this.list.find(
+      (m) => jobDefs.get(m.job)?.defaultDuty && !isStationJob(m.job),
+    )?.job;
     if (job) this.setDuty(job);
   }
 

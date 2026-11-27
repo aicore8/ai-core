@@ -1,12 +1,9 @@
 import {
   addCommand,
-  ByResource,
-  caller,
   Cooldowns,
   hands,
   notify,
   onClientCallback,
-  registerExport,
 } from "@aicore8/lib/server";
 import { fail } from "@aicore8/lib/shared";
 import { DUTY, type DutyView } from "common/duty";
@@ -14,6 +11,7 @@ import { Locale } from "common";
 import { jobs as jobDefs, settings } from "../content";
 import { switchCharacter } from "../player/session";
 import { players } from "../player/registry";
+import { isStationJob } from "./stations";
 
 /**
  * The player's own duty switch (idea from kora_multijob, GPL-3.0): `/duty` (and the radial) lists the character's jobs,
@@ -21,23 +19,6 @@ import { players } from "../player/registry";
  * (`SetDutyStationJobs`, e.g. ai-police's stations) go on duty only there: the menu and qb's `QBCore:ToggleDuty` can
  * only take them off. `/logout` goes back to the character screen with free hands, on foot.
  */
-const stations = new ByResource<string, true>();
-
-/** Export `SetDutyStationJobs(jobs)`: the calling resource's station-only jobs (replaces its list; dropped on stop). */
-registerExport("SetDutyStationJobs", (list: unknown) => {
-  const owner = caller();
-  for (const [job] of stations.entries())
-    if (stations.ownerOf(job) === owner) stations.delete(job);
-  if (!Array.isArray(list)) return;
-  for (const job of list)
-    if (typeof job === "string" && job) stations.set(job, true, owner);
-});
-
-export const isStationJob = (job: string): boolean =>
-  stations.get(job) === true;
-registerExport("IsDutyStationJob", (job: unknown) =>
-  typeof job === "string" ? isStationJob(job) : false,
-);
 
 onClientCallback(
   DUTY.list,
