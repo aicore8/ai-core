@@ -104,6 +104,31 @@ registerExport("GetItems", (inv: unknown) => {
   const r = ref(inv);
   return r === null ? [] : inventory.call("GetItems", (a) => a.getItems(r), []);
 });
+registerExport("SaveInventory", (source: unknown, done: unknown) => {
+  if (typeof done !== "function") return;
+  const reply = done as (saved: boolean) => void;
+  if (typeof source !== "number" || !Number.isInteger(source) || source < 1)
+    return reply(false);
+  // Only one answer, whatever the adapter does (a throw, or no answer at all after 10 s).
+  let answered = false;
+  const once = (saved: boolean) => {
+    if (answered) return;
+    answered = true;
+    reply(saved);
+  };
+  setTimeout(() => once(false), 10_000);
+  // false: no inventory runs, or its export threw.
+  const asked = inventory.call(
+    "SaveInventory",
+    (a) => {
+      if (a.savePlayer) a.savePlayer(source, once);
+      else once(false);
+      return true;
+    },
+    false,
+  );
+  if (!asked) once(false);
+});
 registerExport("ClearInventory", (inv: unknown) => {
   const r = ref(inv);
   if (r !== null)

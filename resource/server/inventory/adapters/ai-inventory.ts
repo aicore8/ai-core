@@ -32,6 +32,7 @@ export const aiInventory: InventoryAdapter = {
       : [];
   },
   clearInventory: (ref) => inv.ClearInventory(ref),
+  savePlayer: (source, done) => inv.SavePlayerInventory(source, done),
   registerStash: (stash) =>
     inv.RegisterStash(
       stash.name,
