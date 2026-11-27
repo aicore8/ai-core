@@ -171,3 +171,18 @@ CREATE TABLE IF NOT EXISTS `ai_core_bans` (
   KEY `ip` (`ip`),
   KEY `name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Items kept for a character who was not playing (inventory/pending.ts, export GiveOnLogin): handed over and removed
+-- at their next load. Key `char_id` the load read (oldest first).
+CREATE TABLE IF NOT EXISTS `ai_core_pending_items` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `char_id` INT UNSIGNED NOT NULL,
+  `item` VARCHAR(64) NOT NULL,
+  `count` INT UNSIGNED NOT NULL,
+  `metadata` TEXT DEFAULT NULL,
+  `reason` VARCHAR(120) NOT NULL DEFAULT '',
+  `owner` VARCHAR(64) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `char_id` (`char_id`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

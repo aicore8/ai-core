@@ -108,6 +108,16 @@ export type Tables = {
     revoked_at: number | null;
     revoked_by: string | null;
   };
+  ai_core_pending_items: {
+    id: number | string;
+    char_id: number;
+    item: string;
+    count: number;
+    metadata: string | null;
+    reason: string;
+    owner: string;
+    created_at: number;
+  };
 };
 
 /** What an INSERT needs: columns with a default, NULL or AUTO_INCREMENT may be left out. */
@@ -217,5 +227,15 @@ export type TableInserts = {
     expires_at?: number | null;
     revoked_at?: number | null;
     revoked_by?: string | null;
+  };
+  ai_core_pending_items: {
+    id?: number | string;
+    char_id: number;
+    item: string;
+    count: number;
+    metadata?: string | null;
+    reason?: string;
+    owner?: string;
+    created_at?: number;
   };
 };
