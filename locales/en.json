@@ -454,6 +454,8 @@
   "ADMIN_H_START": "What a new character has in this account.",
   "ADMIN_F_NEGATIVE": "Can go below zero",
   "ADMIN_H_NEGATIVE": "On: spending is allowed with an empty account (debt).",
+  "ADMIN_F_DEBT_LIMIT": "Debt limit",
+  "ADMIN_H_DEBT_LIMIT": "How far below zero this account may go. 0 means no limit.",
   "ADMIN_TAB_KEYBINDS": "Keybinds",
   "ADMIN_TAB_KEYBINDS_DESC": "The key every script's action starts on; players can still change theirs in GTA settings.",
   "ADMIN_C_KEYBIND": "Keybind",

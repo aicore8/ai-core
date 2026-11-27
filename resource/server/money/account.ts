@@ -38,7 +38,8 @@ export class Account {
     readonly ownerId: string,
     readonly name: string,
     private amount: number,
-    private readonly allowNegative: boolean,
+    /** The lowest balance it may reach: 0, a debt limit below zero (`debtLimit`), or -Infinity. */
+    private readonly floor: number,
   ) {}
 
   get balance(): number {
@@ -46,7 +47,7 @@ export class Account {
     return link.balance(this) ?? this.amount;
   }
 
-  /** Adds `delta` (negative removes). Amounts are whole numbers; a balance never goes below 0 unless allowed. */
+  /** Adds `delta` (negative removes). Amounts are whole numbers; a balance never goes below its floor. */
   change(
     delta: number,
     reason: string,
@@ -62,7 +63,8 @@ export class Account {
         ? { ok: true, balance: this.balance }
         : { ok: false, error: "INSUFFICIENT_FUNDS" };
     const next = this.amount + delta;
-    if (next < 0 && !this.allowNegative)
+    // A balance already under the floor (a lowered debt limit) may still be paid back towards it.
+    if (next < this.floor && delta < 0)
       return { ok: false, error: "INSUFFICIENT_FUNDS" };
     this.amount = next;
     moneyWriter.push({

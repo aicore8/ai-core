@@ -51,7 +51,7 @@ export async function loadAccounts(
         ownerId,
         row.name,
         Number(row.balance),
-        type.allowNegative,
+        type.allowNegative ? -(type.debtLimit || Infinity) : 0,
       ),
     );
   }

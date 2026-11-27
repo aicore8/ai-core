@@ -43,6 +43,7 @@ export const readAccount = (v: Record<string, unknown>): AccountType => ({
   label: str(v.label, "Account"),
   start: int(v.start, 0),
   allowNegative: bool(v.allowNegative, false),
+  debtLimit: int(v.debtLimit, 0, 0, 1_000_000_000),
 });
 
 export const readJob = (v: Record<string, unknown>): JobDef => ({

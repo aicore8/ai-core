@@ -9,11 +9,12 @@ export const accountsFile = (accounts: string[]): FileSpec => ({
   sync: "admin",
   labelPath: "label",
   locked: accounts,
-  newRecord: { start: 0, allowNegative: false },
+  newRecord: { start: 0, allowNegative: false, debtLimit: 0 },
   sections: {
     label: text(48),
     start: spec.int(0, 100_000_000),
     allowNegative: bool,
+    debtLimit: { ...spec.int(0, 1_000_000_000), optional: true },
   },
 });
 
@@ -50,6 +51,16 @@ export const accountsTab: TabSpec = {
           path: "allowNegative",
           label: "ADMIN_F_NEGATIVE",
           hint: "ADMIN_H_NEGATIVE",
+        },
+        {
+          widget: "number",
+          path: "debtLimit",
+          label: "ADMIN_F_DEBT_LIMIT",
+          hint: "ADMIN_H_DEBT_LIMIT",
+          min: 0,
+          step: 100,
+          unit: "$",
+          showIf: { path: "allowNegative", values: [true] },
         },
       ],
     },
