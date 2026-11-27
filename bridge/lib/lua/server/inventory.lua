@@ -10,6 +10,9 @@ return {
     ---Whether all the items fit together (one trade, one reward): weight and space shared.
     ---@param items { name: string, count: integer, metadata?: table }[]
     canCarryItems = function(inv, items) return core:CanCarryItems(inv, items) end,
+    ---Writes a player's inventory now; `cb(true)` once written, `cb(false)` when the inventory has no way.
+    ---@param cb fun(saved: boolean)
+    save = function(source, cb) core:SaveInventory(source, cb) end,
     getItems = function(inv) return core:GetItems(inv) end,
     ---An inventory's stacks by slot.
     ---@return table<integer, table>
