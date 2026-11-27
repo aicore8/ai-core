@@ -4,13 +4,14 @@
 ---@return string
 function QBCore.Functions.GetCoreVersion() return '1.3.0' end
 
+local sqlWarned = {}
+
 --- qb-core's old `ExecuteSql(wait, query, cb)`: the query through oxmysql (ai-mysql answers it), `cb(rows)`; `wait`
 --- is ignored, as in later qb-core versions.
+--- Scripts calling it build their SQL by joining strings (no placeholders): each one is named once in the console.
 ---@param _ any
 ---@param query string
 ---@param cb? fun(rows: table)
---- Scripts calling it build their SQL by joining strings (no placeholders): each one is named once in the console.
-local sqlWarned = {}
 function QBCore.Functions.ExecuteSql(_, query, cb)
     if type(query) ~= 'string' then return end
     local caller = GetInvokingResource() or 'unknown'

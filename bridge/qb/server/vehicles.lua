@@ -127,7 +127,12 @@ for name, create in pairs({ ['QBCore:Server:SpawnVehicle'] = false, ['QBCore:Ser
             pending[source] = (pending[source] or 0) + 1
         end
         local kind = create and (entry and entry.type or 'automobile') or nil
-        local vehicle = spawn(source, model, coords, warp == true, kind, true)
+        -- pcall (yields are fine in Lua 5.4): an error must not leave the in-flight count up until a reconnect.
+        local ok, vehicle = pcall(spawn, source, model, coords, warp == true, kind, true)
+        if not ok then
+            print(('^1[ai-core] QBCore:Server:SpawnVehicle failed: %s^0'):format(vehicle))
+            vehicle = 0
+        end
         if not admin then
             pending[source] = math.max((pending[source] or 1) - 1, 0)
             if not GetPlayerName(source) then
