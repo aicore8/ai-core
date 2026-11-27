@@ -26,33 +26,51 @@ interface Entry {
   channel: string;
   lines: string[];
 }
+/** Every line of our own reports starts with this, so the listener never reads quoted errors back in. */
+const MARK = "» ";
+/** Client errors keep their own smaller ring: hostile clients cannot push server errors out. */
+const CLIENT_RING = 50;
 const ring: Entry[] = [];
+const clientRing: Entry[] = [];
 let open: Entry | null = null;
 let openLeft = 0;
 
-function push(entry: Entry): void {
-  ring.push(entry);
-  if (ring.length > RING) ring.shift();
+function push(list: Entry[], max: number, entry: Entry): void {
+  list.push(entry);
+  if (list.length > max) list.shift();
 }
 
 /** A client error (from `clientErrors.ts`). */
 export function noteClientError(resource: string, text: string): void {
-  push({ at: Date.now(), channel: `client:${resource}`, lines: [text] });
+  push(clientRing, CLIENT_RING, {
+    at: Date.now(),
+    channel: `client:${resource}`,
+    lines: [text],
+  });
 }
 
 RegisterConsoleListener((channel: string, message: string) => {
-  const text = message.replace(CODES, "").trim();
-  // Our own reports quote error lines: never read them back in.
-  if (!text || text.includes("---- ")) return;
+  // Only the head of a line is read: a script flooding huge lines costs nothing more.
+  const head = message.slice(0, 600);
+  if (head.includes(MARK) || head.includes("/clientErrors]")) return;
   if (open && openLeft > 0 && channel === open.channel) {
-    open.lines.push(text.slice(0, 300));
-    if (--openLeft === 0) open = null;
-    return;
+    // The stack follows at once; a line from later is not part of it.
+    if (Date.now() - open.at > 1000) open = null;
+    else {
+      const text = head.replace(CODES, "").trim();
+      if (text) open.lines.push(text.slice(0, 300));
+      if (--openLeft === 0) open = null;
+      return;
+    }
   }
-  if (!ERROR.test(text)) return;
-  open = { at: Date.now(), channel, lines: [text.slice(0, 500)] };
+  if (!ERROR.test(head)) return;
+  open = {
+    at: Date.now(),
+    channel,
+    lines: [head.replace(CODES, "").trim().slice(0, 500)],
+  };
   openLeft = STACK_LINES;
-  push(open);
+  push(ring, RING, open);
 });
 
 const started = (name: string) => {
@@ -126,7 +144,8 @@ function aiVersions(): string[] {
 }
 
 function errorLines(count: number): string[] {
-  return ring
+  return [...ring, ...clientRing]
+    .sort((a, b) => a.at - b.at)
     .slice(-count)
     .flatMap((e) => [
       `${new Date(e.at).toISOString()} [${e.channel}] ${e.lines[0] ?? ""}`,
@@ -136,7 +155,9 @@ function errorLines(count: number): string[] {
 
 const print = (title: string, lines: string[]) =>
   log.info(
-    [`---- ${title} ----`, ...(lines.length ? lines : ["(none)"])].join("\n"),
+    [`---- ${title} ----`, ...(lines.length ? lines : ["(none)"])]
+      .map((line) => MARK + line)
+      .join("\n"),
   );
 
 addCommand(
@@ -161,7 +182,7 @@ addCommand(
   },
   (_source, args) =>
     print(
-      `last script errors (${ring.length} kept)`,
+      `last script errors (${ring.length} server, ${clientRing.length} client kept)`,
       errorLines(Math.min(RING, Math.max(1, args.count ?? 20))),
     ),
 );

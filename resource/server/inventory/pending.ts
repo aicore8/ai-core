@@ -65,8 +65,9 @@ async function giveOnLogin(
   const charId = await charIdOf(target);
   if (charId === null) return false;
   const loaded = players.byCharacter(charId);
-  if (loaded) return give(loaded.source, item, count, metadata) ? "now" : false;
-  if (!(await characterExists(charId))) return false;
+  // A loaded player who cannot carry it gets it at their next load instead: a give is never lost.
+  if (loaded && give(loaded.source, item, count, metadata)) return "now";
+  if (!loaded && !(await characterExists(charId))) return false;
   await mysql.insert(
     "INSERT INTO ai_core_pending_items (char_id, item, count, metadata, reason, owner) VALUES (?, ?, ?, ?, ?, ?)",
     [
@@ -128,46 +129,69 @@ function parseMeta(text: string | null): Record<string, unknown> | undefined {
   }
 }
 
+const PAGE = 100;
+const MAX_PAGES = 10;
+
+/** Pages through every kept row (keyset on id), so rows that do not fit never hide later ones. */
 async function handOver(source: number, charId: number): Promise<void> {
-  const rows = await mysql.query<Row[]>(
-    "SELECT id, item, count, metadata, reason, owner FROM ai_core_pending_items WHERE char_id = ? ORDER BY id LIMIT 100",
-    [charId],
-  );
-  if (rows.length === 0) return;
-  await sleep(5000);
-  for (const row of rows) {
-    if (players.get(source)?.charId !== charId) return;
-    const metadata = parseMeta(row.metadata);
-    const fits = inventory.call(
-      "CanCarryItem",
-      (a) => a.canCarryItem(source, row.item, row.count, metadata),
-      false,
+  let after = 0;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const rows = await mysql.query<Row[]>(
+      "SELECT id, item, count, metadata, reason, owner FROM ai_core_pending_items WHERE char_id = ? AND id > ? ORDER BY id LIMIT ?",
+      [charId, after, PAGE],
     );
-    if (!fits) continue;
-    // The row goes first: a give can never be handed over twice.
-    const removed = await mysql.update(
-      "DELETE FROM ai_core_pending_items WHERE id = ?",
-      [row.id],
-    );
-    if (!removed) continue;
-    if (!give(source, row.item, row.count, metadata)) {
-      // Not given after all: the row comes back for the next load.
-      await mysql.insert(
-        "INSERT INTO ai_core_pending_items (char_id, item, count, metadata, reason, owner) VALUES (?, ?, ?, ?, ?, ?)",
-        [charId, row.item, row.count, row.metadata, row.reason, row.owner],
-      );
-      coreLog("items", `could not hand over ${row.count} ${row.item}`, {
-        source,
-        level: "warn",
-        metadata: { charId, item: row.item, count: row.count },
-      });
-      continue;
+    if (rows.length === 0) return;
+    if (page === 0) await sleep(5000);
+    for (const row of rows) {
+      if (!(await handOne(source, charId, row))) return;
+      after = Number(row.id);
     }
-    coreLog("items", `handed over ${row.count} ${row.item} kept while away`, {
-      source,
-      metadata: { charId, reason: row.reason, owner: row.owner },
-    });
+    if (rows.length < PAGE) return;
   }
+}
+
+/** One row; false stops the run (character gone, or a give failed): the rest wait for the next load. */
+async function handOne(
+  source: number,
+  charId: number,
+  row: Row,
+): Promise<boolean> {
+  if (players.get(source)?.charId !== charId) return false;
+  // An item no longer defined waits (the owner may add it back).
+  if (!known(row.item)) return true;
+  const metadata = parseMeta(row.metadata);
+  const fits = inventory.call(
+    "CanCarryItem",
+    (a) => a.canCarryItem(source, row.item, row.count, metadata),
+    false,
+  );
+  if (!fits) return true;
+  // The row goes first: a give can never be handed over twice.
+  const removed = await mysql.update(
+    "DELETE FROM ai_core_pending_items WHERE id = ?",
+    [row.id],
+  );
+  if (!removed) return true;
+  const still = players.get(source)?.charId === charId;
+  if (!still || !give(source, row.item, row.count, metadata)) {
+    // Not given after all: the row comes back for the next load.
+    await mysql.insert(
+      "INSERT INTO ai_core_pending_items (char_id, item, count, metadata, reason, owner) VALUES (?, ?, ?, ?, ?, ?)",
+      [charId, row.item, row.count, row.metadata, row.reason, row.owner],
+    );
+    coreLog("items", `could not hand over ${row.count} ${row.item}`, {
+      source,
+      level: "warn",
+      metadata: { charId, item: row.item, count: row.count },
+    });
+    // Stop this run: the row came back with a new id this loop would reach again.
+    return false;
+  }
+  coreLog("items", `handed over ${row.count} ${row.item} kept while away`, {
+    source,
+    metadata: { charId, reason: row.reason, owner: row.owner },
+  });
+  return true;
 }
 
 on(CORE.playerLoadedEvent, (source: number) => {

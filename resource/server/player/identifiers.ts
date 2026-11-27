@@ -58,6 +58,7 @@ async function linkedAccounts(userId: number): Promise<Linked[]> {
      JOIN ai_core_identifiers o ON o.type = m.type AND o.value = m.value AND o.user_id <> m.user_id
      JOIN ai_core_users u ON u.id = o.user_id
      WHERE m.user_id = ?
+     ORDER BY o.user_id
      LIMIT 200`,
     [userId],
   );
