@@ -120,16 +120,32 @@ class MoneyWriter {
     this.asked = null;
     this.chain = this.chain.then(async () => {
       let committed = false;
-      try {
-        // mysql.transaction answers false (no throw) when the transaction rolled back.
-        committed = await mysql.transaction([
-          ...balanceStatements(batch),
-          ...ledgerStatements(batch),
-          ...attached,
-        ]);
-        if (!committed) throw new Error("transaction rolled back");
-      } catch (error) {
-        log.error(`money write of ${batch.length} changes failed`, error);
+      for (;;) {
+        const started = Date.now();
+        try {
+          // mysql.transaction answers false (no throw) when the transaction rolled back.
+          committed = await mysql.transaction([
+            ...balanceStatements(batch),
+            ...ledgerStatements(batch),
+            ...attached,
+          ]);
+          if (!committed) throw new Error("transaction rolled back");
+        } catch (error) {
+          // The database stopped answering: the batch is kept and sent again once it answers (memory already
+          // holds these balances, so dropping it would let the table drift). Later batches wait behind it.
+          if (mysql.health.lostSince(started)) {
+            log.warn(
+              `money write of ${batch.length} changes waits for the database`,
+            );
+            await Promise.all([
+              mysql.health.whenUp(),
+              new Promise((resolve) => setTimeout(resolve, 1000)),
+            ]);
+            continue;
+          }
+          log.error(`money write of ${batch.length} changes failed`, error);
+        }
+        break;
       }
       asked?.resolve(committed);
     });
