@@ -4,6 +4,24 @@
 ---@return string
 function QBCore.Functions.GetCoreVersion() return '1.3.0' end
 
+--- qb-core's old `ExecuteSql(wait, query, cb)`: the query through oxmysql (ai-mysql answers it), `cb(rows)`; `wait`
+--- is ignored, as in later qb-core versions.
+---@param _ any
+---@param query string
+---@param cb? fun(rows: table)
+function QBCore.Functions.ExecuteSql(_, query, cb)
+    if type(query) ~= 'string' then return end
+    exports.oxmysql:query(query, {}, function(rows)
+        if cb then cb(rows or {}) end
+    end)
+end
+
+--- The paycheck interval in ms (qb-core's `Config.Money.PayCheckTimeOut` minutes).
+---@return integer
+function QBCore.Functions.PaycheckInterval()
+    return math.floor((tonumber(QBCore.Config.Money.PayCheckTimeOut) or 10) * 60000)
+end
+
 --- qb-core's database info from the `mysql_connection_string` convar (only the database name).
 ---@return { exists: boolean, database: string }
 function QBCore.Functions.GetDatabaseInfo()

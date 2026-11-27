@@ -83,6 +83,16 @@ function F.RequestAnimDict(animDict, timeout)
     return aiLib.requestAnimDict(animDict, timeout or 5000) ~= nil, animDict
 end
 
+--- qb-core's old LoadAnimDict(dict, cb): loads the dictionary, then `cb()`.
+---@param animDict string
+---@param cb? fun()
+function F.LoadAnimDict(animDict, cb)
+    CreateThread(function()
+        aiLib.requestAnimDict(animDict, 5000)
+        if cb then cb() end
+    end)
+end
+
 ---@param vehicle integer
 function F.DeleteVehicle(vehicle)
     SetEntityAsMissionEntity(vehicle, true, true)
