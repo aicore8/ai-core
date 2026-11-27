@@ -16,14 +16,35 @@ async function committedBefore(batch: string): Promise<boolean | null> {
   }
 }
 
-// Markers are only read right after a failed batch: a day of them is plenty.
-setInterval(() => {
-  mysql
-    .query(
-      "DELETE FROM ai_core_money_batches WHERE created_at < NOW() - INTERVAL 1 DAY LIMIT 10000",
-    )
-    .catch(() => undefined);
-}, 60 * 60_000);
+/** Asks the marker until the database answers. */
+async function answered(batch: string): Promise<boolean> {
+  for (;;) {
+    const done = await committedBefore(batch);
+    if (done !== null) return done;
+    await Promise.all([
+      mysql.health.whenUp(),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+  }
+}
+
+/** Deadlock (1213) or lock wait timeout (1205): the batch rolled back whole and may simply go again. */
+function lockConflict(error: unknown): boolean {
+  for (let e = error, depth = 0; e && depth < 5; depth++) {
+    if (typeof e !== "object") return false;
+    const { errno, cause } = e as { errno?: unknown; cause?: unknown };
+    if (errno === 1213 || errno === 1205) return true;
+    e = cause;
+  }
+  return false;
+}
+
+// Each batch deletes the marker of the one before it, so the table holds a row or two; a stop leaves one behind.
+mysql
+  .query(
+    "DELETE FROM ai_core_money_batches WHERE created_at < NOW() - INTERVAL 1 DAY",
+  )
+  .catch(() => undefined);
 
 /** One money change as the ledger keeps it. */
 export interface LedgerEntry {
@@ -113,6 +134,8 @@ class MoneyWriter {
   private chain: Promise<void> = Promise.resolve();
   /** The collecting batch's result, once someone asked for it. */
   private asked: Outcome | null = null;
+  /** Marker of the last batch that went in: deleted by the next batch (the chain is serial, only one is ever open). */
+  private lastMarker: string | null = null;
 
   push(entry: LedgerEntry): void {
     this.pending.push(entry);
@@ -147,21 +170,31 @@ class MoneyWriter {
       // The batch's marker goes in first, in the same transaction: a COMMIT whose reply was lost is told apart from
       // one that never happened, so the balances (relative deltas) are never added twice.
       const id = randomBytes(16).toString("hex");
+      const previous = this.lastMarker;
+      let conflicts = 0;
       for (;;) {
         const started = Date.now();
         try {
-          // mysql.transaction answers false (no throw) when the transaction rolled back.
-          committed = await mysql.transaction([
+          // Rejects with the database's error (its code tells a deadlock apart).
+          committed = await mysql.transactionOrThrow([
             {
               query:
                 "INSERT INTO ai_core_money_batches (batch) VALUES (UNHEX(?))",
               values: [id],
             },
+            ...(previous
+              ? [
+                  {
+                    query:
+                      "DELETE FROM ai_core_money_batches WHERE batch = UNHEX(?)",
+                    values: [previous],
+                  },
+                ]
+              : []),
             ...balanceStatements(batch),
             ...ledgerStatements(batch),
             ...attached,
           ]);
-          if (!committed) throw new Error("transaction rolled back");
         } catch (error) {
           // The database stopped answering: the batch is kept and sent again once it answers (memory already
           // holds these balances, so dropping it would let the table drift), unless its marker says it went in.
@@ -176,24 +209,24 @@ class MoneyWriter {
             ]);
             // Not sent again until the marker question is answered: resending a batch that did go in would fail on
             // its marker's unique key and read as lost.
-            let done = await committedBefore(id);
-            while (done === null) {
-              await Promise.all([
-                mysql.health.whenUp(),
-                new Promise((resolve) => setTimeout(resolve, 1000)),
-              ]);
-              done = await committedBefore(id);
-            }
-            if (done) {
+            if (await answered(id)) {
               committed = true;
               break;
             }
             continue;
           }
+          // Any other failure may follow an attempt whose COMMIT landed late (a resend then fails on the marker's
+          // unique key): the marker decides before the batch is called lost.
+          if (await answered(id)) {
+            committed = true;
+            break;
+          }
+          if (lockConflict(error) && ++conflicts <= 3) continue;
           log.error(`money write of ${batch.length} changes failed`, error);
         }
         break;
       }
+      if (committed) this.lastMarker = id;
       asked?.resolve(committed);
     });
   }
