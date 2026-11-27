@@ -1,6 +1,7 @@
 import { onClientEvent } from "@aicore8/lib/server";
 import { logSafe } from "@aicore8/lib/shared";
 import { CORE } from "@aicore8/shared";
+import { noteClientError } from "./diagnostics";
 import { coreLog } from "./logs";
 import { sourceMaps } from "./sourceMaps";
 
@@ -19,9 +20,11 @@ onClientEvent(
   },
   (source, resource, text) => {
     // Client text: one line, no colour codes, so it cannot forge other log lines.
+    const line = logSafe(sourceMaps.resolve(text.slice(0, 4000)), 4000);
+    noteClientError(logSafe(resource, 64), line.slice(0, 500));
     coreLog(
       "clientErrors",
-      `[client error] ${logSafe(resource, 64)}: ${logSafe(sourceMaps.resolve(text.slice(0, 4000)), 4000)}`,
+      `[client error] ${logSafe(resource, 64)}: ${line}`,
       { level: "error", source },
     );
   },

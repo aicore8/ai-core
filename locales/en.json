@@ -945,5 +945,9 @@
   "NEED_LOW_HUNGER": "You are getting hungry.",
   "NEED_LOW_THIRST": "You are getting thirsty.",
   "NEED_LOW_BOTH": "You are getting hungry and thirsty.",
-  "NEED_CRITICAL": "You feel dizzy. Eat or drink something!"
+  "NEED_CRITICAL": "You feel dizzy. Eat or drink something!",
+  "COMMAND_AICORE_SETUP": "Print what is set up wrong and the line that fixes it",
+  "COMMAND_AICORE_ERRORS": "Print the last script errors (server and client)",
+  "COMMAND_AICORE_SUPPORT": "Print versions, setup problems and the last errors in one block for a support ticket",
+  "COMMAND_P_COUNT": "How many"
 }

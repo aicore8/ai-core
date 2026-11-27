@@ -44,5 +44,6 @@ import "./garages";
 import "./buckets";
 import "./vrp";
 import "./devCommands";
+import "./diagnostics";
 import "./jobs/sharedAccounts";
 import "./dependents";
