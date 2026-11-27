@@ -27,6 +27,12 @@
         "allowNegative": {
           "description": "Can go below zero: On: spending is allowed with an empty account (debt).",
           "type": "boolean"
+        },
+        "debtLimit": {
+          "description": "Debt limit: How far below zero this account may go. 0 means no limit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
         }
       },
       "required": [

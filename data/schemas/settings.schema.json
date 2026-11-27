@@ -174,6 +174,10 @@
       "description": "Log logins: Each character that enters the world is logged on the login channel.",
       "type": "boolean"
     },
+    "qbPlayerSpawns": {
+      "description": "QB vehicle spawns for players: Lets QB scripts that spawn vehicles from the player's game (job garages, rentals) work for players who are not admins: only ordinary models of the QB vehicle list (no emergency, military, aircraft, boats, trains or super cars), at the player's position, once per 2 s, at most 2 per player, deleted when they leave. Off: only admins.",
+      "type": "boolean"
+    },
     "primeTime": {
       "type": "object",
       "properties": {
