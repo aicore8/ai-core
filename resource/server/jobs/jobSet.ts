@@ -78,7 +78,16 @@ export class JobSet {
       saveJob(this.charId, job, grade),
     );
     this.pushJobs();
+    // A new job set to start on duty (QB / ESX `defaultDuty`) takes over when the character is off duty.
+    if (!existing && this.duty === null && def.defaultDuty) this.setDuty(job);
     return { ok: true };
+  }
+
+  /** On load, when no duty was restored: on duty in the first job set to start on duty (QB / ESX `defaultDuty`). */
+  startDuty(): void {
+    if (this.duty !== null) return;
+    const job = this.list.find((m) => jobDefs.get(m.job)?.defaultDuty)?.job;
+    if (job) this.setDuty(job);
   }
 
   remove(job: string): JobChange {

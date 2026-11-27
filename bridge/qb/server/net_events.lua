@@ -16,6 +16,8 @@ RegisterNetEvent('QBCore:ToggleDuty', function()
     local player = caller(src)
     if not player then return end
     local job = player.PlayerData.job
+    -- A job with duty points (ai-police's stations) goes on duty only there; off duty is always allowed.
+    if not job.onduty and core:IsDutyStationJob(job.name) then return end
     core:SetDuty(src, (not job.onduty) and job.name or nil)
 end)
 

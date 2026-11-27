@@ -27,6 +27,7 @@ import "./mdt";
 import "./phone";
 import "./bills";
 import "./paycheckOffices";
+import "./duty";
 import "./fuel";
 import "./garages";
 import "./setup";

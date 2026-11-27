@@ -68,6 +68,7 @@ export class Player {
       writes,
     );
     if (settings.jobs.restoreDuty && lastDuty) player.jobs.setDuty(lastDuty);
+    player.jobs.startDuty();
     return player;
   }
 

@@ -62,7 +62,7 @@ class RadialLayer {
   }
 }
 
-const layer = new RadialLayer();
+export const layer = new RadialLayer();
 on("onClientResourceStop", (resource: string) => layer.dropOwner(resource));
 
 registerExport("AddRadialItem", (item: unknown) => {

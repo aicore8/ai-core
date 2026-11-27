@@ -14,6 +14,7 @@ import "./player/offlinePosition";
 import "./persistence";
 import "./jobs/paycheck";
 import "./jobs/paycheckOffice";
+import "./jobs/duty";
 import "./exports";
 import "./inventory";
 import "./vehicleKeys";

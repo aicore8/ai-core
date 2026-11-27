@@ -95,7 +95,7 @@
           "pattern": "^[a-z0-9_]{2,32}$"
         },
         "restoreDuty": {
-          "description": "Keep duty after rejoining: Off: every player starts off duty.",
+          "description": "Keep duty after rejoining: Off: players start off duty, except in a job set to start on duty.",
           "type": "boolean"
         }
       },
