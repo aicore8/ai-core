@@ -41,6 +41,8 @@ The framework resource: accounts (FiveM id), characters and the character screen
 - The ESX/QB/Qbox bridge is part of ai-core (owner decision): it `provide`s `es_extended`, `qb-core` and `qbx_core` and answers their exports, core objects and events from Lua files in `bridge/`, so other scripts use ai-core as their framework (`.claude/rules/lua-bridges.md`, `docs/compat/README.md`).
 - Every ai-* resource logs through ai-core (`Log` export, lib `aiLog`), like tgiann-core: resources name channels, ai-core sends to the providers its panel turns on (`data/logs.json`: console, Discord, Fivemanage, FiveM Stats; minimum level, ip on/off). Webhook urls and the Fivemanage key are panel-edited too, but in `data/secrets.json` (git-ignored: `discordWebhooks` by `<resource>/<channel>`, `<resource>` or `default`, `fivemanageKey`); env.cfg is not used for them (owner decision). ai-core logs its own events (characters, money, jobs, gangs, client errors) from its local events in `logs/coreEvents.ts`.
 
+- `restart ai-core` brings its dependents back (`server/dependents.ts`, WHIP's satellites_back): resources whose manifest depends on ai-core and stopped within 1 s before it are written to the KVP `aicore:dependentsStopped`; the next start (database ready + 3 s for ai-core's client in every game) starts each one still stopped. A list older than 5 min, or a server up less than 90 s (cold start: server.cfg's job), starts nothing. A resource stopped by hand earlier stays stopped.
+
 ## Contracts
 
 - Exports: typed in `@aicore8/shared` `exports.ts` (`AiCoreServerExports`, `AiCoreClientExports`), registered in `resource/server/exports/` (one file per domain) and `client/playerState.ts`.

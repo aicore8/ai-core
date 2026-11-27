@@ -45,3 +45,4 @@ import "./buckets";
 import "./vrp";
 import "./devCommands";
 import "./jobs/sharedAccounts";
+import "./dependents";
