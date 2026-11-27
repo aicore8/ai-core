@@ -965,5 +965,7 @@
   "LOGOUT_ERR_BUSY": "Not now: get out of the vehicle and free your hands first.",
   "LOGOUT_ERR_WAIT": "Wait a little before switching characters again.",
   "RADIAL_DUTY": "Duty",
-  "RADIAL_LOGOUT": "Switch character"
+  "RADIAL_LOGOUT": "Switch character",
+  "COMMAND_AICORE_SERVERINFO": "Players, uptime and started resources",
+  "COMMAND_AICORE_WHYPERMS": "Whether a player is an ai-core admin, and how to make them one"
 }

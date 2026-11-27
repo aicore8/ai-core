@@ -76,6 +76,31 @@ async function linkedAccounts(userId: number): Promise<Linked[]> {
   return [...out.values()];
 }
 
+/**
+ * Accounts that ever connected with one of these identifiers (license / discord values without the prefix): the
+ * ban's alt hint. Information for the admin only: shared machines and families share them too.
+ */
+export async function accountsSharing(ids: {
+  license?: string;
+  discord?: string;
+}): Promise<Array<{ userId: number; name: string }>> {
+  const pairs = (["license", "discord"] as const).flatMap((t) => {
+    const value = ids[t];
+    return value ? [[t, value] as const] : [];
+  });
+  if (pairs.length === 0) return [];
+  const rows = await mysql.query<Array<{ user_id: number; name: string }>>(
+    `SELECT DISTINCT i.user_id, u.name
+     FROM ai_core_identifiers i
+     JOIN ai_core_users u ON u.id = i.user_id
+     WHERE ${pairs.map(() => "(i.type = ? AND i.value = ?)").join(" OR ")}
+     ORDER BY i.user_id
+     LIMIT 20`,
+    pairs.flat(),
+  );
+  return rows.map((r) => ({ userId: r.user_id, name: r.name }));
+}
+
 /** Export `GetLinkedAccounts(userId, done)`: `done(Linked[])`, empty on a wrong id or a database error. */
 registerExport("GetLinkedAccounts", (userId: unknown, done: unknown) => {
   if (typeof done !== "function") return;

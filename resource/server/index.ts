@@ -7,6 +7,7 @@ import "./logs";
 import "./logs/coreEvents";
 import "./clientErrors";
 import "./connection";
+import "./connection/sessions";
 import "./player/session";
 import "./multichar/login";
 import "./player/deaths";

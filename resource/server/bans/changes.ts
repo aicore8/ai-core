@@ -4,6 +4,7 @@ import { BAN_IDENTIFIERS, type BanInfo } from "@aicore8/shared";
 import { mysql } from "@aicore8/mysql";
 import { actorName } from "../characters/manage";
 import { log } from "../log";
+import { accountsSharing } from "../player/identifiers";
 import { coreLog } from "../logs";
 import { activeBans, refusal } from "./active";
 import { adminOf, readMinutes, readReason } from "./parse";
@@ -63,6 +64,21 @@ export function createBan(
     },
   );
   const ids = ban.identifiers;
+  // Alt hint (kora_admin moderation.lua, GPL-3.0): the other accounts behind these identifiers, for the admin to look
+  // at. Never banned automatically: a shared machine or a family shares a license.
+  accountsSharing(ids)
+    .then((accounts) => {
+      if (accounts.length < 2) return;
+      coreLog(
+        "bans",
+        `accounts sharing the banned identifiers: ${accounts.map((a) => `${a.name} (user ${a.userId})`).join(", ")}`,
+        {
+          source: adminOf(by),
+          metadata: { users: accounts.map((a) => a.userId) },
+        },
+      );
+    })
+    .catch((error: unknown) => log.warn(`ban alt hint: ${String(error)}`));
   mysql
     .insert(
       `INSERT INTO ai_core_bans (fivem, license, discord, ip, name, reason, banned_by, created_at, expires_at)
