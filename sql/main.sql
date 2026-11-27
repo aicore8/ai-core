@@ -63,6 +63,17 @@ CREATE TABLE IF NOT EXISTS `ai_core_transactions` (
   KEY `account_time` (`account_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- One row per committed money batch (`money/writer.ts`): after a lost COMMIT reply the writer asks this table whether
+-- the batch went in before sending it again, so a batch is never applied twice. Rows older than a day are pruned.
+CREATE TABLE IF NOT EXISTS `ai_core_money_batches` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `batch` BINARY(16) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `batch` (`batch`),
+  KEY `created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `ai_core_character_jobs` (
   `char_id` INT UNSIGNED NOT NULL,
   `job` VARCHAR(32) NOT NULL,

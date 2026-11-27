@@ -1,5 +1,29 @@
+import { randomBytes } from "node:crypto";
 import { mysql } from "@aicore8/mysql";
 import { log } from "../log";
+
+/** Whether the batch's marker row is in the DB: committed. Null while the database does not answer. */
+async function committedBefore(batch: string): Promise<boolean | null> {
+  try {
+    return (
+      (await mysql.scalar(
+        "SELECT 1 FROM ai_core_money_batches WHERE batch = UNHEX(?)",
+        [batch],
+      )) !== null
+    );
+  } catch {
+    return null;
+  }
+}
+
+// Markers are only read right after a failed batch: a day of them is plenty.
+setInterval(() => {
+  mysql
+    .query(
+      "DELETE FROM ai_core_money_batches WHERE created_at < NOW() - INTERVAL 1 DAY LIMIT 10000",
+    )
+    .catch(() => undefined);
+}, 60 * 60_000);
 
 /** One money change as the ledger keeps it. */
 export interface LedgerEntry {
@@ -120,11 +144,19 @@ class MoneyWriter {
     this.asked = null;
     this.chain = this.chain.then(async () => {
       let committed = false;
+      // The batch's marker goes in first, in the same transaction: a COMMIT whose reply was lost is told apart from
+      // one that never happened, so the balances (relative deltas) are never added twice.
+      const id = randomBytes(16).toString("hex");
       for (;;) {
         const started = Date.now();
         try {
           // mysql.transaction answers false (no throw) when the transaction rolled back.
           committed = await mysql.transaction([
+            {
+              query:
+                "INSERT INTO ai_core_money_batches (batch) VALUES (UNHEX(?))",
+              values: [id],
+            },
             ...balanceStatements(batch),
             ...ledgerStatements(batch),
             ...attached,
@@ -132,7 +164,8 @@ class MoneyWriter {
           if (!committed) throw new Error("transaction rolled back");
         } catch (error) {
           // The database stopped answering: the batch is kept and sent again once it answers (memory already
-          // holds these balances, so dropping it would let the table drift). Later batches wait behind it.
+          // holds these balances, so dropping it would let the table drift), unless its marker says it went in.
+          // Later batches wait behind it.
           if (mysql.health.lostSince(started)) {
             log.warn(
               `money write of ${batch.length} changes waits for the database`,
@@ -141,6 +174,11 @@ class MoneyWriter {
               mysql.health.whenUp(),
               new Promise((resolve) => setTimeout(resolve, 1000)),
             ]);
+            const done = await committedBefore(id);
+            if (done === true) {
+              committed = true;
+              break;
+            }
             continue;
           }
           log.error(`money write of ${batch.length} changes failed`, error);
