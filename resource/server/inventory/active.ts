@@ -33,4 +33,11 @@ export const inventory = new InventoryLayer(
   },
 );
 panel.onChange("settings", () => inventory.setChoice(settings.inventory));
+
+// Item count changes from inventories that report them; only the active one's reach scripts.
+for (const adapter of INVENTORIES)
+  adapter.onCount?.((source, changes) => {
+    if (inventory.active === adapter)
+      emit(CORE.itemCountEvent, source, changes);
+  });
 on(ITEM_DEFINITIONS_CHANGED_EVENT, () => clientDefinitions.refresh());

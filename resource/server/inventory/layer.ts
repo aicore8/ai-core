@@ -61,6 +61,11 @@ export class InventoryLayer {
     this.picker.setChoice(choice);
   }
 
+  /** The adapter that answers now; null while no inventory runs. */
+  get active(): InventoryAdapter | null {
+    return this.picker.active;
+  }
+
   /** Runs `fn` on the active adapter; `fallback` while none runs or when the inventory's export throws. */
   call<T>(what: string, fn: (adapter: InventoryAdapter) => T, fallback: T): T {
     return this.picker.call(what, fn, fallback);

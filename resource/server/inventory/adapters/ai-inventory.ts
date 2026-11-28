@@ -4,6 +4,7 @@ import {
   CORE,
   ITEM_DEFINITIONS_CHANGED_EVENT,
   type InventoryAdapter,
+  type ItemCountChange,
 } from "@aicore8/shared";
 import { definition, definitions, stack, type ImageOf } from "../parse";
 
@@ -58,6 +59,12 @@ export const aiInventory: InventoryAdapter = {
   registerUsableItem: (name, handler) => inv.RegisterUsableItem(name, handler),
   registerShop: (shop) => inv.RegisterShop(shop.name, shop.label, shop.items),
   openShop: (source, name) => inv.OpenShop(source, name) === true,
+  // Local server event (never a net event): owner source and the totals that moved, one per change.
+  onCount: (listener) =>
+    on(
+      "ai-inventory:itemCounts",
+      (source: number, changes: ItemCountChange[]) => listener(source, changes),
+    ),
 };
 
 // ai-inventory's use event carries the needs an item gives; scripts listen to ai-core's event only.

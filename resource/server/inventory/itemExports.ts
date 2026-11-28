@@ -104,6 +104,10 @@ registerExport("GetItems", (inv: unknown) => {
   const r = ref(inv);
   return r === null ? [] : inventory.call("GetItems", (a) => a.getItems(r), []);
 });
+registerExport(
+  "ReportsItemCounts",
+  () => inventory.active?.onCount !== undefined,
+);
 registerExport("SaveInventory", (source: unknown, done: unknown) => {
   if (typeof done !== "function") return;
   const reply = done as (saved: boolean) => void;
