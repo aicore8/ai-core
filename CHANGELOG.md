@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.7.0](https://github.com/aicore8/ai-core/compare/v0.6.4...v0.7.0) (2026-11-28)
+
+
+### New Features
+
+* **admin:** ban alt hint, two-session warning, aicore_serverinfo and aicore_whyperms ([d111c2c](https://github.com/aicore8/ai-core/commit/d111c2c7140cb6a92f8ace07483b40601a38d259))
+* **admin:** charging-station icon; regenerated settings and accounts schemas ([f170d02](https://github.com/aicore8/ai-core/commit/f170d02e2c93d23958524ab84c9ddc8150f4e6c7))
+* aicore_setup, aicore_errors and aicore_support console reports ([8db8af0](https://github.com/aicore8/ai-core/commit/8db8af01c6fab6e218cd9b9e84c0a90b2ab051fb))
+* **bridge:** old qb-core names GetItemInSlot, AddJobRep, SetJobData, SetGangData, ExecuteSql, PaycheckInterval, LoadAnimDict ([2ab0440](https://github.com/aicore8/ai-core/commit/2ab044061fbb54b899bd8e784e1df739d7a171d2))
+* GiveOnLogin keeps items for a character who is not playing ([6fa3129](https://github.com/aicore8/ai-core/commit/6fa3129e1d58d05ab97e4f12087c30850fe59d1e))
+* identifier history and GetLinkedAccounts ([2261c21](https://github.com/aicore8/ai-core/commit/2261c21e156af24fa4889673db1bf4ea95ecd2ac))
+* **inventory:** ai-core:itemCount event and ReportsItemCounts export for item total changes ([2bcd1c2](https://github.com/aicore8/ai-core/commit/2bcd1c212aa865cacb7fa42c0b0222ef0f64f82f))
+* **inventory:** SaveInventory export through the adapter layer ([1db4bea](https://github.com/aicore8/ai-core/commit/1db4beafc2956b2c0285b1b90f08b6a775af0b95))
+* **lib-lua:** inventory.save ([9809850](https://github.com/aicore8/ai-core/commit/980985054e5079c762295a02203f3451d7334803))
+* **lib:** Lua onWeaponDamage, bucket change events and inventory.onCount ([f6095db](https://github.com/aicore8/ai-core/commit/f6095db9543447f600e64cbbf8c439640f9cd384))
+* **money:** debt limit for account types that may go below zero ([19dfc8c](https://github.com/aicore8/ai-core/commit/19dfc8c3560ddcafeec1ee45faeabc8cecd0787f))
+* save early at a scheduled restart and tell when the last shutdown save was cut off ([9af2795](https://github.com/aicore8/ai-core/commit/9af2795130f0ed37c23adb5b10b4b0bf1b9b4159))
+* start the resources that stopped with ai-core again after a restart ([ec08de1](https://github.com/aicore8/ai-core/commit/ec08de1540326042c3c82c901ccd3d05f5f7d4a9))
+
+
+### Bug Fixes
+
+* a batch marker that cannot be read ends the wait; dependents through provided names of other dependents; Lua command rate ([0baf1ef](https://github.com/aicore8/ai-core/commit/0baf1ef1e9578e235eaa112e7aed3a5b44f4ab89))
+* **bridge:** name each script that calls the old QB ExecuteSql once, as an injection risk ([9878a5e](https://github.com/aicore8/ai-core/commit/9878a5eae614b5c6fd17046ae650b087db83c21d))
+* **bridge:** QB player vehicle spawns behind a panel switch, ordinary models only, no teleport ([805dbab](https://github.com/aicore8/ai-core/commit/805dbabe41b8af584a66e3a498cf2c98816f5764))
+* **bridge:** QB vehicle spawn callback takes the client's model hash and serves non-admins in a limited mode ([cf1576c](https://github.com/aicore8/ai-core/commit/cf1576cd89c3fff028e9456f7374051b53b42ff5))
+* bring back resources that depend on ai-core through a provided name or another dependent; pcall the QB spawn ([0bc3708](https://github.com/aicore8/ai-core/commit/0bc37081fe09c864dd09b81d71c2549b7d06fb66))
+* **connection:** report qb-management and qb-fuel next to the ai-* scripts that provide them ([d8248ec](https://github.com/aicore8/ai-core/commit/d8248ec0b701f15d48df4c7a2f9f97f73ffc84f4))
+* GiveOnLogin keeps a give a loaded player cannot carry and pages past rows that wait; the error ring reads no line twice ([f5a858b](https://github.com/aicore8/ai-core/commit/f5a858b32e3c0d70cb3cb4ed224f7939154bf194))
+* **jobs:** apply defaultDuty, player duty menu and /logout, station-only jobs ([0dd822b](https://github.com/aicore8/ai-core/commit/0dd822bee963de6a24e94f833ed66cd9df035b74))
+* **lib:** onWeaponDamage victim filters match every entity the hit is for, not only the first ([db100da](https://github.com/aicore8/ai-core/commit/db100da07196b2747b568b2c5a9a56041b5b6779))
+* **money:** ask the batch marker until the database answers before sending a batch again ([eb9cd39](https://github.com/aicore8/ai-core/commit/eb9cd39092b70e90516c29e8947e0015181954c8))
+* **money:** keep a money batch that failed for a lost database connection and write it once the database answers ([7e394bf](https://github.com/aicore8/ai-core/commit/7e394bfad50ded8073e5b95a9b2957e85e43db16))
+* **money:** keep one batch marker, ask it before calling a batch lost, retry deadlocks ([9aa92e7](https://github.com/aicore8/ai-core/commit/9aa92e79fc5d5d2b3d9353c48114e3804efbc264))
+* **money:** mark each money batch so a lost COMMIT reply never applies it twice ([75cfb8f](https://github.com/aicore8/ai-core/commit/75cfb8fc573989e1d065c8ae178fa8e43d04d491))
+* restore inventory.save in the bridge copy, devCommands blank lines ([9f7f39b](https://github.com/aicore8/ai-core/commit/9f7f39b467c66ccf500a1e84a32fff4d937b498f))
+* station jobs never start on duty by defaultDuty; two-session check by identifier map ([2914901](https://github.com/aicore8/ai-core/commit/291490109610cecd38009385f14f1609c5e06686))
+
+
+### Performance
+
+* **needs:** one metadata patch per change instead of one per need ([8a4acb1](https://github.com/aicore8/ai-core/commit/8a4acb165fea7e8c966d5777cab1f6b62c12654a))
+* **warrants:** close expired warrants once an hour, in batches until none is left ([5f70d15](https://github.com/aicore8/ai-core/commit/5f70d1531dbabb1f7ffdad095ef14da68c3cad0e))
+
 ## [0.6.4](https://github.com/aicore8/ai-core/compare/v0.6.3...v0.6.4) (2026-11-18)
 
 
