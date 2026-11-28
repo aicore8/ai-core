@@ -32,8 +32,8 @@ export function stressRelief(): number {
 }
 
 // Hunger and thirst changed: the active HUD draws them; without one QB's event (any QB-style HUD listens to it).
-needsStore.onChange((player, need) => {
-  if (need === "stress") return;
+needsStore.onChange((player, needs) => {
+  if (!needs.includes("hunger") && !needs.includes("thirst")) return;
   const hunger = Math.round(needsStore.get(player, "hunger"));
   const thirst = Math.round(needsStore.get(player, "thirst"));
   const active = layer.active;

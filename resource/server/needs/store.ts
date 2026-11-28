@@ -32,7 +32,8 @@ class Exact {
  */
 class NeedsStore {
   private readonly exact = new WeakMap<Player, Exact>();
-  private readonly listeners: ((player: Player, need: MetaNeed) => void)[] = [];
+  private readonly listeners: ((player: Player, needs: MetaNeed[]) => void)[] =
+    [];
 
   /** A character's metadata before its load: missing hunger / thirst get the panel's start values (a new character). */
   seed(metadata: Record<string, unknown>): void {
@@ -51,26 +52,47 @@ class NeedsStore {
     return exact !== null && Math.round(exact) === stored ? exact : stored;
   }
 
-  set(player: Player, need: MetaNeed, value: number): void {
+  /**
+   * Adds the amounts (with `absolute`, sets the values) of several needs at once: the whole numbers that changed go out
+   * as one metadata patch and one change call (the decay pass, an item with hunger and thirst, a refill).
+   */
+  apply(
+    player: Player,
+    values: Partial<Record<MetaNeed, number>>,
+    absolute = false,
+  ): void {
     let exact = this.exact.get(player);
     if (!exact) {
       exact = new Exact();
       this.exact.set(player, exact);
     }
-    const next = clamp(value);
-    exact[need] = next;
-    const whole = Math.round(next);
-    if (player.getMeta(need) === whole) return;
-    player.setMeta(need, whole);
-    for (const listener of this.listeners) listener(player, need);
+    const patch: Partial<Record<MetaNeed, number>> = {};
+    const changed: MetaNeed[] = [];
+    for (const need of Object.keys(values) as MetaNeed[]) {
+      const value = values[need];
+      if (value === undefined) continue;
+      const next = clamp(absolute ? value : this.get(player, need) + value);
+      exact[need] = next;
+      const whole = Math.round(next);
+      if (player.getMeta(need) === whole) continue;
+      patch[need] = whole;
+      changed.push(need);
+    }
+    if (changed.length === 0) return;
+    player.setMetas(patch);
+    for (const listener of this.listeners) listener(player, changed);
+  }
+
+  set(player: Player, need: MetaNeed, value: number): void {
+    this.apply(player, { [need]: value }, true);
   }
 
   add(player: Player, need: MetaNeed, amount: number): void {
-    this.set(player, need, this.get(player, need) + amount);
+    this.apply(player, { [need]: amount });
   }
 
-  /** Runs after a need's whole number changed (a HUD draws it). */
-  onChange(listener: (player: Player, need: MetaNeed) => void): void {
+  /** Runs after needs' whole numbers changed (a HUD draws them), once per patch with the needs that changed. */
+  onChange(listener: (player: Player, needs: MetaNeed[]) => void): void {
     this.listeners.push(listener);
   }
 }

@@ -1,7 +1,7 @@
 import { every } from "@aicore8/lib/server";
 import { players } from "../player/registry";
 import { stressRelief } from "../stress";
-import { needsSettings, needsStore } from "./store";
+import { needsSettings, needsStore, type MetaNeed } from "./store";
 
 /**
  * A minute of play for every loaded character: hunger and thirst drop by the panel's rates, stress fades by the
@@ -18,13 +18,16 @@ class NeedsDecay {
     let relief: number | undefined;
     for (const player of players.all()) {
       if (player.source % 60 !== slice) continue;
-      if (decay.enabled) {
-        needsStore.add(player, "hunger", -decay.hunger);
-        needsStore.add(player, "thirst", -decay.thirst);
-      }
       // Asked once per pass, only when the slice has someone.
       relief ??= stressRelief();
-      if (relief > 0) needsStore.add(player, "stress", -relief);
+      // One patch per player for everything this minute changed.
+      const change: Partial<Record<MetaNeed, number>> = {};
+      if (decay.enabled) {
+        change.hunger = -decay.hunger;
+        change.thirst = -decay.thirst;
+      }
+      if (relief > 0) change.stress = -relief;
+      needsStore.apply(player, change);
     }
   }
 }

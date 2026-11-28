@@ -1,7 +1,7 @@
 import { registerExport } from "@aicore8/lib/server";
 import { isRecord } from "@aicore8/lib/shared";
 import { CORE } from "@aicore8/shared";
-import { isNeed, NEEDS } from "common/needs";
+import { isNeed, NEEDS, type Need } from "common/needs";
 import { players } from "../player/registry";
 import { addStress } from "../stress";
 import { needsStore } from "./store";
@@ -16,10 +16,12 @@ const finite = (v: unknown): v is number =>
 on(CORE.itemUsedEvent, (source: number, _name: string, status: unknown) => {
   const player = players.get(source);
   if (!player || !isRecord(status)) return;
+  const change: Partial<Record<Need, number>> = {};
   for (const need of NEEDS) {
     const value = status[need];
-    if (finite(value) && value !== 0) needsStore.add(player, need, value);
+    if (finite(value) && value !== 0) change[need] = value;
   }
+  needsStore.apply(player, change);
   if (finite(status.stress) && status.stress !== 0)
     addStress(source, status.stress);
 });
@@ -27,7 +29,7 @@ on(CORE.itemUsedEvent, (source: number, _name: string, status: unknown) => {
 registerExport("RefillNeeds", (source: unknown) => {
   const player = typeof source === "number" ? players.get(source) : undefined;
   if (!player) return false;
-  for (const need of NEEDS) needsStore.set(player, need, 100);
+  needsStore.apply(player, { hunger: 100, thirst: 100 }, true);
   return true;
 });
 registerExport("AddNeed", (source: unknown, need: unknown, amount: unknown) => {

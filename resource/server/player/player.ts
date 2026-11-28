@@ -99,11 +99,22 @@ export class Player {
 
   /** Free-form per-character bag (bridges keep framework metadata here); saved with the periodic flush. */
   setMeta(key: string, value: unknown): void {
-    if (value === undefined || value === null) delete this.row.metadata[key];
-    else this.row.metadata[key] = value;
-    charWatchers.meta(this.row.id, key, value ?? null);
-    patchPlayerData(this.source, "metadata", { [key]: value ?? null });
-    emit(CORE.metaChangedEvent, this.source, key, value ?? null);
+    this.setMetas({ [key]: value });
+  }
+
+  /** Several metadata keys at once: one patch to the owner, `metaChanged` per key (the bridges take one key). */
+  setMetas(values: Record<string, unknown>): void {
+    const patch: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined || value === null) delete this.row.metadata[key];
+      else this.row.metadata[key] = value;
+      patch[key] = value ?? null;
+      charWatchers.meta(this.row.id, key, value ?? null);
+    }
+    patchPlayerData(this.source, "metadata", patch);
+    // The current value: a listener of an earlier key may have written a later one.
+    for (const key of Object.keys(patch))
+      emit(CORE.metaChangedEvent, this.source, key, this.row.metadata[key] ?? null);
   }
 
   /** A copy of the whole metadata bag (the admin panel's snapshot). */
@@ -163,23 +174,26 @@ export class Player {
 
   /** What the periodic flush writes: the ped's position, armour and health (server copies), play time and the metadata bag. */
   saveData(): CharacterSave {
+    // One metadata patch for everything the save refreshes.
+    const changed: Record<string, unknown> = {};
     const seconds = Math.floor((Date.now() - this.counted) / 1000);
     if (seconds > 0) {
       this.counted += seconds * 1000;
-      this.setMeta("playtime", savedPlayTime(this.row.metadata) + seconds);
+      changed.playtime = savedPlayTime(this.row.metadata) + seconds;
     }
     const ped = GetPlayerPed(String(this.source));
     if (ped && DoesEntityExist(ped)) {
       const [x = 0, y = 0, z = 0] = GetEntityCoords(ped);
       this.row.position = { x, y, z, heading: GetEntityHeading(ped) };
       const armour = GetPedArmour(ped);
-      if (armour !== this.row.metadata.armor) this.setMeta("armor", armour);
+      if (armour !== this.row.metadata.armor) changed.armor = armour;
       const health = GetEntityHealth(ped);
-      if (health !== this.row.metadata.health) this.setMeta("health", health);
+      if (health !== this.row.metadata.health) changed.health = health;
     }
     const lastDuty = this.jobs.last();
     if (lastDuty !== this.row.metadata.lastDutyJob)
-      this.setMeta("lastDutyJob", lastDuty);
+      changed.lastDutyJob = lastDuty;
+    if (Object.keys(changed).length > 0) this.setMetas(changed);
     return {
       id: this.row.id,
       position: this.spawnPosition(),
