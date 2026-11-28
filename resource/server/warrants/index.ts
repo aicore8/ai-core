@@ -93,7 +93,8 @@ on(CORE.playerUnloadedEvent, (_source: number, charId: number) => {
   warrantStore.drop(charId);
 });
 
-// Expired warrants are closed once a minute, so the active keys hold only live rows.
+// Expired warrants are closed once an hour, so the active keys do not fill with dead rows. Housekeeping only: every
+// read already filters out the expired ones (`ACTIVE` in repo.ts, the store's `live`).
 void databaseReady.then(() =>
-  every(60_000, () => sweepExpired(), { name: "warrant sweep" }),
+  every(3_600_000, () => sweepExpired(), { name: "warrant sweep" }),
 );

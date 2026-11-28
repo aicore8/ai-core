@@ -126,12 +126,17 @@ export async function activePage(cursor: number | null): Promise<WarrantPage> {
   };
 }
 
-/** Closes expired warrants (at most 1,000 a run): `cleared_at` = their end, `cleared_by` stays NULL. */
+/** Closes expired warrants, 1,000 per statement until none is left: `cleared_at` = their end, `cleared_by` stays NULL. */
 export async function sweepExpired(): Promise<number> {
-  return (
-    (await mysql.update(
-      "UPDATE ai_core_warrants SET cleared_at = expires_at WHERE cleared_at IS NULL AND expires_at <= ? LIMIT 1000",
-      [new Date()],
-    )) ?? 0
-  );
+  const now = new Date();
+  let total = 0;
+  for (;;) {
+    const closed =
+      (await mysql.update(
+        "UPDATE ai_core_warrants SET cleared_at = expires_at WHERE cleared_at IS NULL AND expires_at <= ? LIMIT 1000",
+        [now],
+      )) ?? 0;
+    total += closed;
+    if (closed < 1000) return total;
+  }
 }
