@@ -110,7 +110,7 @@ end
 ---@field vehicleType fun(model: string|integer, asker: integer): string?, integer server: the spawn type a player's client gives (kept once two players agree; waits) and the model hash
 ---@field playersNear fun(source: integer, radius: number): integer[] server
 ---@field playersNearCoords fun(coords: vector3, radius: number, bucket?: integer): integer[] server: loaded players near a point (walks every loaded player)
----@field inventory table client `openInventory`, `hasItem`, `currentWeapon`, `itemCount`, `itemDefinition`, `itemDefinitions`, `items`, `itemsBySlot`, `firstStack`, `onCount`; server the item calls through ai-core (and `registerShop`, `openShop`, `setItemMetadata`, `setMaxWeight`, `usableItems`)
+---@field inventory table client `openInventory`, `hasItem`, `currentWeapon`, `itemCount`, `itemDefinition`, `itemDefinitions`, `items`, `itemsBySlot`, `firstStack`, `onCount`; server the item calls through ai-core (and `registerShop`, `openShop`, `setItemMetadata`, `setMaxWeight`, `usableItems`, `save`, `onCount`, `reportsCounts`)
 ---@field vehicleKeys table server `give(source, vehicle, purpose?)`, `remove(source, vehicle)`, `has(source, vehicle)`; client `has(vehicle)` (entity or plate)
 ---@field phone table server: `number`, `sourceOf`, `hasPhone`, `mail`, `message`, `notify`, `onUsed(fn)` (a player opened the phone)
 ---@field dispatch { alert: (fun(alert: AiLibDispatchAlert): boolean) } server: police alerts through ai-core's alert system
@@ -127,7 +127,8 @@ end
 ---@field medical table server `revive`, `heal`, `isDead`, `provider()`; client `isDead()`, `onChange(fn)`
 ---@field doors table server: `setLocked(id, locked, by?)`, `isLocked(id)`, `provider()`
 ---@field garages table server: `impound`, `store`, `open`, `stored(src)` (waits), `provider()`
----@field buckets table server: `acquire(tag)`, `release(id)` (ai-core's routing bucket allocator)
+---@field onWeaponDamage fun(handler: fun(hit: table), filter?: table): fun() server: a player's hit on another client's entity (the engine's `weaponDamageEvent`), read once (`attacker`, `victim`, `victimPlayer`, `victimKind`, `weapon`, `damage`, `willKill`, `component`, `cancelled`, `cancel()` before any Wait); filter `attacker`, `victimPlayer`, `victim` kinds, `weapon`, `lethal`; returns the unsubscribe
+---@field buckets table server: `acquire(tag)`, `release(id)` (ai-core's routing bucket allocator); `onPlayerChange(fn(src, bucket, old), { source?, to?, from? })`, `onEntityChange(fn(entity, bucket, old), { entity?, to?, from?, type?, playerPeds? })` (routing bucket changes, return the unsubscribe)
 ---@field bans table server: `ban` (waits), `unban`, `edit`, `isBanned`, `list`, `history` / `search` (wait)
 ---@field isPrimeTime fun(job?: string): boolean server
 ---@field needs table server: `refill(src)` (hunger and thirst to full), `add(src, need, amount)`, `set(src, need, value)`

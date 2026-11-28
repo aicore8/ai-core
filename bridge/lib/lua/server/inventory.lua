@@ -14,6 +14,21 @@ return {
     ---@param cb fun(saved: boolean)
     save = function(source, cb) core:SaveInventory(source, cb) end,
     getItems = function(inv) return core:GetItems(inv) end,
+    ---Whether the active inventory reports item count changes (`onCount`); false while none runs.
+    reportsCounts = function() return core:ReportsItemCounts() == true end,
+    ---Runs `handler(source, item, count, previous)` each time a player's total of an item changes (a move inside the
+    ---inventory is none). Only inventories that report it send these (`reportsCounts`, ai-inventory).
+    ---@param handler fun(source: integer, item: string, count: integer, previous: integer)
+    onCount = function(handler)
+        AddEventHandler('ai-core:itemCount', function(source, changes)
+            if type(source) ~= 'number' or type(changes) ~= 'table' then return end
+            for _, c in ipairs(changes) do
+                if type(c) == 'table' and type(c[1]) == 'string' and type(c[2]) == 'number' then
+                    handler(source, c[1], c[2], tonumber(c[3]) or 0)
+                end
+            end
+        end)
+    end,
     ---An inventory's stacks by slot.
     ---@return table<integer, table>
     itemsBySlot = function(inv)
