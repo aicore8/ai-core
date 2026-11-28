@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/aicore8/ai-core/compare/v0.7.0...v0.7.1) (2026-11-28)
+
+
+### Performance
+
+* **bridge:** ESX.DumpTable joins its parts once ([74fcedb](https://github.com/aicore8/ai-core/commit/74fcedb9ccb199747ef7822f2f351928bb2f2920))
+
 ## [0.7.0](https://github.com/aicore8/ai-core/compare/v0.6.4...v0.7.0) (2026-11-28)
 
 
