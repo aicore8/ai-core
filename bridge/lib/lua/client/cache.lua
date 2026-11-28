@@ -1,7 +1,7 @@
 -- The local player's often read values, kept current by ai-core's one watcher (local event `ai-core:client:cache`):
 -- read `aiLib.cache.ped` instead of calling PlayerPedId() in loops. `false` = no vehicle / seat / weapon.
 
-local UNARMED = `WEAPON_UNARMED`
+local UNARMED = joaat("WEAPON_UNARMED")
 
 ---@class AiLibCache
 ---@field ped integer

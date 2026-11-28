@@ -54,14 +54,18 @@ end)
 --- Game vehicle classes that are not cars, and models whose class says otherwise (txAdmin's list, via es_extended).
 local classTypes = { [8] = 'bike', [11] = 'trailer', [13] = 'bike', [14] = 'boat', [15] = 'heli', [16] = 'plane', [21] = 'train' }
 local mismatchedTypes = {
-    [`airtug`] = 'automobile', [`avisa`] = 'submarine', [`blimp`] = 'heli', [`blimp2`] = 'heli', [`blimp3`] = 'heli',
-    [`caddy`] = 'automobile', [`caddy2`] = 'automobile', [`caddy3`] = 'automobile', [`chimera`] = 'automobile',
-    [`docktug`] = 'automobile', [`forklift`] = 'automobile', [`kosatka`] = 'submarine', [`mower`] = 'automobile',
-    [`policeb`] = 'bike', [`ripley`] = 'automobile', [`rrocket`] = 'automobile', [`sadler`] = 'automobile',
-    [`sadler2`] = 'automobile', [`scrap`] = 'automobile', [`slamtruck`] = 'automobile', [`Stryder`] = 'automobile',
-    [`submersible`] = 'submarine', [`submersible2`] = 'submarine', [`thruster`] = 'heli', [`towtruck`] = 'automobile',
-    [`towtruck2`] = 'automobile', [`tractor`] = 'automobile', [`tractor2`] = 'automobile', [`tractor3`] = 'automobile',
-    [`trailersmall2`] = 'trailer', [`utillitruck`] = 'automobile', [`utillitruck2`] = 'automobile', [`utillitruck3`] = 'automobile',
+    [joaat("airtug")] = 'automobile', [joaat("avisa")] = 'submarine', [joaat("blimp")] = 'heli',
+    [joaat("blimp2")] = 'heli', [joaat("blimp3")] = 'heli', [joaat("caddy")] = 'automobile',
+    [joaat("caddy2")] = 'automobile', [joaat("caddy3")] = 'automobile', [joaat("chimera")] = 'automobile',
+    [joaat("docktug")] = 'automobile', [joaat("forklift")] = 'automobile', [joaat("kosatka")] = 'submarine',
+    [joaat("mower")] = 'automobile', [joaat("policeb")] = 'bike', [joaat("ripley")] = 'automobile',
+    [joaat("rrocket")] = 'automobile', [joaat("sadler")] = 'automobile', [joaat("sadler2")] = 'automobile',
+    [joaat("scrap")] = 'automobile', [joaat("slamtruck")] = 'automobile', [joaat("Stryder")] = 'automobile',
+    [joaat("submersible")] = 'submarine', [joaat("submersible2")] = 'submarine', [joaat("thruster")] = 'heli',
+    [joaat("towtruck")] = 'automobile', [joaat("towtruck2")] = 'automobile', [joaat("tractor")] = 'automobile',
+    [joaat("tractor2")] = 'automobile', [joaat("tractor3")] = 'automobile', [joaat("trailersmall2")] = 'trailer',
+    [joaat("utillitruck")] = 'automobile', [joaat("utillitruck2")] = 'automobile',
+    [joaat("utillitruck3")] = 'automobile',
 }
 
 --- The `CreateVehicleServerSetter` type of a model, false when the game has no such vehicle.
