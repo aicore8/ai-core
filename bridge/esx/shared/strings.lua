@@ -20,10 +20,12 @@ end
 function ESX.DumpTable(value, nb)
     nb = nb or 0
     if type(value) ~= 'table' then return tostring(value) end
-    local s = '{\n'
+    local indent = string.rep('    ', nb)
+    local parts = { '{\n' }
     for k, v in pairs(value) do
         if type(k) ~= 'number' then k = '"' .. tostring(k) .. '"' end
-        s = s .. string.rep('    ', nb) .. '[' .. k .. '] = ' .. ESX.DumpTable(v, nb + 1) .. ',\n'
+        parts[#parts + 1] = indent .. '[' .. k .. '] = ' .. ESX.DumpTable(v, nb + 1) .. ',\n'
     end
-    return s .. string.rep('    ', nb) .. '}'
+    parts[#parts + 1] = indent .. '}'
+    return table.concat(parts)
 end
