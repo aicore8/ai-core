@@ -5,8 +5,9 @@
 ---(damage type 3 only), `silenced`, `component` (damage types 2-3 only, else 0), `victimNetIds`, `cancelled`,
 ---`cancel()` (stops the damage: a safe zone; before any Wait). `weapon` is signed, like `GetHashKey` and
 ---`` `WEAPON_X` ``. Filter: `attacker`, `victimPlayer` (both end when that player drops), `victim` (a kind or a list),
----`weapon` (names or hashes), `lethal`; victim filters look at the first entity hit. Each handler runs in its own
----thread, so one that waits holds back no other. Returns the unsubscribe; never listen to the raw event.
+---`weapon` (names or hashes), `lethal`; victim filters match any entity the hit is for (`victimNetIds`), while
+---`victim` and `victimPlayer` are the first. Each handler runs in its own thread, so one that waits holds back no
+---other. Returns the unsubscribe; never listen to the raw event.
 
 local any, byAttacker, byVictim = {}, {}, {}
 local total = 0
@@ -68,22 +69,31 @@ local function damaged(sender, data)
     collect(due, byAttacker[attacker], weapon, lethal)
     if #due == 0 and next(byVictim) == nil then return end
 
-    -- A hit the client named no entity for carries only the target players' peds in hitGlobalIds.
-    local victimNetId = data.hitGlobalId or 0
-    if victimNetId == 0 and type(data.hitGlobalIds) == 'table' then victimNetId = data.hitGlobalIds[1] or 0 end
-    local victim = victimNetId ~= 0 and NetworkGetEntityFromNetworkId(victimNetId) or 0
-    if victim ~= 0 and not DoesEntityExist(victim) then victim = 0 end
-    local victimPlayer, victimKind
-    if victim ~= 0 then
-        local kind = GetEntityType(victim)
-        if kind == 1 then
-            victimPlayer = playerOfPed(victim)
-            victimKind = victimPlayer and 'player' or 'npc'
-        else
-            victimKind = KIND_OF_TYPE[kind]
+    -- Every entity the hit is for: the one the client named first, then hitGlobalIds (a hit the client named no
+    -- entity for carries only the target players' peds there). Victim filters match any of them, so a second target
+    -- named only in the list is not missed.
+    local ids, seen = {}, {}
+    if (tonumber(data.hitGlobalId) or 0) ~= 0 then ids[1] = data.hitGlobalId; seen[data.hitGlobalId] = true end
+    if type(data.hitGlobalIds) == 'table' then
+        for _, id in ipairs(data.hitGlobalIds) do
+            if type(id) == 'number' and id ~= 0 and not seen[id] then ids[#ids + 1] = id; seen[id] = true end
         end
     end
-    if victimPlayer then collect(due, byVictim[victimPlayer], weapon, lethal) end
+    local victimNetId = ids[1] or 0
+    local victim, victimPlayer, victimKind = 0, nil, nil
+    local hitPlayers, hitKinds = {}, {}
+    for i, id in ipairs(ids) do
+        local entity = NetworkGetEntityFromNetworkId(id)
+        if entity ~= 0 and DoesEntityExist(entity) then
+            local entityType = GetEntityType(entity)
+            local player = entityType == 1 and playerOfPed(entity) or nil
+            local kind = entityType == 1 and (player and 'player' or 'npc') or KIND_OF_TYPE[entityType]
+            if player then hitPlayers[player] = true end
+            if kind then hitKinds[kind] = true end
+            if i == 1 then victim, victimPlayer, victimKind = entity, player, kind end
+        end
+    end
+    for player in pairs(hitPlayers) do collect(due, byVictim[player], weapon, lethal) end
     if #due == 0 then return end
 
     local done = false
@@ -92,7 +102,7 @@ local function damaged(sender, data)
         victimKind = victimKind, weapon = weapon,
         damage = data.overrideDefaultDamage == true and data.weaponDamage or nil,
         willKill = lethal, silenced = data.silenced == true, component = data.hitComponent or 0,
-        victimNetIds = type(data.hitGlobalIds) == 'table' and data.hitGlobalIds or (victimNetId ~= 0 and { victimNetId } or {}),
+        victimNetIds = ids,
         cancelled = false,
     }
     function hit.cancel()
@@ -106,8 +116,13 @@ local function damaged(sender, data)
         hit.cancelled = true
     end
     for _, sub in ipairs(due) do
-        if (sub.victimPlayer == nil or sub.victimPlayer == victimPlayer)
-            and (not sub.kinds or (victimKind ~= nil and sub.kinds[victimKind])) then
+        local kindOk = not sub.kinds
+        if not kindOk then
+            for kind in pairs(hitKinds) do
+                if sub.kinds[kind] then kindOk = true; break end
+            end
+        end
+        if (sub.victimPlayer == nil or hitPlayers[sub.victimPlayer]) and kindOk then
             -- Its own thread: a handler that waits detaches here and the others still run inside the event.
             Citizen.CreateThreadNow(function() run(sub, hit) end)
         end
