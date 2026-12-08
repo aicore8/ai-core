@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/aicore8/ai-core/compare/v0.7.0...v0.7.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **phone:** tgiann-phone adapters checked against 2.2.0, no version warning on boot ([b41dc15](https://github.com/aicore8/ai-core/commit/b41dc1597eb7d543640b71146141a67680537993))
+
+
+### Performance
+
+* **bridge:** ESX.DumpTable joins its parts once ([74fcedb](https://github.com/aicore8/ai-core/commit/74fcedb9ccb199747ef7822f2f351928bb2f2920))
+
 ## [0.7.0](https://github.com/aicore8/ai-core/compare/v0.6.4...v0.7.0) (2026-11-28)
 
 
