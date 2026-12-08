@@ -6,13 +6,13 @@ import { accepted, listOf } from "../answer";
 const RESOURCE = "tgiann-phone";
 
 /**
- * tgiann-phone's billing app (written from its 2.0.0-b8 source, `server/billing/exports.lua`): `CreateInvoice` with a
+ * tgiann-phone's billing app (written from its 2.0.0-b8 source, `server/billing/exports.lua`, checked against 2.2.0): `CreateInvoice` with a
  * job or player sender and one line item, `GetUnpaidInvoices(citizenid)` (pending, unpaid, disputed). Payments happen
  * in the phone app only (no script export), so `pay` is absent.
  */
 export const tgiannPhoneBilling: BillingAdapter = {
   resource: RESOURCE,
-  version: "2.0.0-b8",
+  version: "2.2.0",
   send: (b) => {
     const sender = b.job
       ? { type: "job", id: b.job, label: b.jobLabel ?? b.job }
