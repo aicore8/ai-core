@@ -92,9 +92,9 @@ function send(adapter: VoiceAdapter, half: Half, force: boolean): void {
   const value = isRecord(data) ? data : {};
   const json = JSON.stringify(value);
   if (!force && json === lastSent[half]) return;
-  lastSent[half] = json;
   if (half === "settings") adapter.setSettings(value);
   else adapter.setChannels(value);
+  lastSent[half] = json;
 }
 type VoiceConfig = ReturnType<VoiceAdapter["getConfig"]>;
 
@@ -145,8 +145,10 @@ const overlaps = (
   b: Record<string, unknown>,
 ): boolean => num(a.from, 0) <= num(b.to, 0) && num(b.from, 0) <= num(a.to, 0);
 
-/** The fields that decide who may join a span. */
+/** The fields that decide who may join a span; job and gang lists compare as sets. */
 const ACCESS_KEYS = ["from", "to", "jobs", "gangs", "onDuty"] as const;
+const accessValue = (value: unknown): unknown =>
+  Array.isArray(value) ? [...value].map(String).sort() : value;
 
 /**
  * A span as the voice script enforces it, every access field written out (the panel would fill a missing one from its
@@ -184,7 +186,9 @@ function clash(
 ): string | null {
   const own = panelSpans[key];
   if (isRecord(own))
-    return ACCESS_KEYS.every((k) => same(own[k], record[k]))
+    return ACCESS_KEYS.every((k) =>
+      same(accessValue(own[k]), accessValue(record[k])),
+    )
       ? null
       : "differs from the panel's span of that key";
   for (const [other, span] of Object.entries(panelSpans))
