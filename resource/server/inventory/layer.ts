@@ -100,6 +100,14 @@ export class InventoryLayer {
     );
   }
 
+  /**
+   * Takes back an item's handler while it is still `handler` (another script may have registered the name since). The
+   * inventory keeps its registration; using the item then finds no handler, does nothing and keeps the item.
+   */
+  unregisterUsableItem(name: string, handler: UsableItemHandler): void {
+    if (this.usable.get(name) === handler) this.usable.delete(name);
+  }
+
   isUsable(name: string): boolean {
     return this.usable.has(name);
   }

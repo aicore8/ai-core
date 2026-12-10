@@ -2,7 +2,9 @@ import { hands } from "@aicore8/lib/server";
 import { isRecord, num } from "@aicore8/lib/shared";
 import {
   CORE,
+  type AdminPatch,
   type ItemCountChange,
+  type UsableItemHandler,
   type VoiceAdapter,
   type VoiceHooks,
   type VoicePlayer,
@@ -10,14 +12,14 @@ import {
 import { guarded } from "common/adapter";
 import { AdapterPicker } from "common/adapters";
 import { panel } from "../content";
-import { inventory } from "../inventory/active";
+import { inventory, itemDefined } from "../inventory/active";
 import { amount, name } from "../inventory/args";
 import { log } from "../log";
 import { medical } from "../medical";
 import { players } from "../player/registry";
 import type { Player } from "../player/player";
-import { seedFromConvars } from "./convars";
 import { VOICES } from "./registry";
+import { VOICE_DEFAULTS } from "./schema";
 
 const infoOf = (player: Player): VoicePlayer => ({
   name: player.fullName,
@@ -26,20 +28,27 @@ const infoOf = (player: Player): VoicePlayer => ({
   dutyJob: player.jobs.onDuty(),
 });
 
-/** The items the voice script made usable: the only count changes it reads. */
-const voiceItems = new Set<string>();
+/** The items the running voice script made usable, with ai-core's handler: the only count changes it reads. */
+const voiceItems = new Map<string, UsableItemHandler>();
+
+/** Takes back the voice items' handlers: using one then does nothing and keeps it, until a voice script registers it. */
+function releaseItems(): void {
+  for (const [item, handler] of voiceItems)
+    inventory.unregisterUsableItem(item, handler);
+  voiceItems.clear();
+}
 
 const hooks: VoiceHooks = {
-  // null for an item the inventory does not define: the voice script's item rule does not apply then.
+  // null for an item the inventory does not define (the voice script's item rule does not apply then); an inventory
+  // that gives no definitions is asked for the count.
   count: (source, item) =>
-    inventory.call<number | null>(
-      "GetItemCount",
-      (a) =>
-        a.getItemDefinition(item)
-          ? a.getItemCount(source, item, undefined)
-          : null,
-      null,
-    ),
+    itemDefined(item) === false
+      ? null
+      : inventory.call<number | null>(
+          "GetItemCount",
+          (a) => a.getItemCount(source, item, undefined),
+          null,
+        ),
   move: (source, item, delta) => {
     const [i, n] = [name(item), amount(Math.abs(delta))];
     if (i === null || n === null || delta === 0) return false;
@@ -52,14 +61,13 @@ const hooks: VoiceHooks = {
       false,
     );
   },
-  // The inventory keeps a handler for good: while no voice script runs, using the item does nothing and keeps it.
   registerUsable: (item, use) => {
-    voiceItems.add(item);
-    inventory.registerUsableItem(item, (source) => {
-      if (!voices.active) return false;
+    const handler: UsableItemHandler = (source) => {
       use(source);
       return undefined;
-    });
+    };
+    voiceItems.set(item, handler);
+    inventory.registerUsableItem(item, handler);
   },
   handsFree: (source) =>
     hands.free(source) &&
@@ -80,50 +88,85 @@ function sendChannels(adapter: VoiceAdapter): void {
   adapter.setChannels(isRecord(channels) ? channels : {});
 }
 
+const same = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** An edit through the panel's own checks (limits, the span rule); false when refused. */
+const take = (patch: AdminPatch): boolean => panel.apply(0, patch).ok;
+
 /**
- * Spans the voice script already has (its own file) while the Frequencies tab is empty: taken into the panel once,
- * so locked frequencies stay locked. Deferred: a commit runs ai-core's panel delta, not during the first run.
+ * The first time a voice script runs on this server, what it runs with (its own files and pma-voice's cfg convars)
+ * comes into the panel: settings the panel still has at their default, and the spans when the Frequencies tab is
+ * empty. Each value goes through the panel's checks; refused ones are logged and left out. Done once (`local.json`
+ * `voiceImported`, this server only): the panel is the store from then on. False when the voice script could not be
+ * read (nothing is sent then, the next hand-over tries again).
  */
-function importChannels(adapter: VoiceAdapter): boolean {
-  if (Object.keys(panel.get("voiceChannels")).length > 0) return false;
-  const found = guarded(
-    adapter,
-    "getChannels",
-    (a) => a.getChannels(),
-    {},
-    log,
+function importOnce(adapter: VoiceAdapter): boolean {
+  const local = panel.get("local");
+  if (local.voiceImported === true) return true;
+  const config = guarded(adapter, "getConfig", (a) => a.getConfig(), null, log);
+  if (!config) return false;
+  const current = panel.get("voice");
+  const refused: string[] = [];
+  let settingsTaken = 0;
+  for (const [key, initial] of Object.entries(VOICE_DEFAULTS)) {
+    if (!(key in config.settings) || !same(current[key], initial)) continue;
+    const value = config.settings[key];
+    if (same(value, initial)) continue;
+    if (take({ file: "voice", action: "set", section: key, value }))
+      settingsTaken++;
+    else refused.push(key);
+  }
+  let spansTaken = 0;
+  if (Object.keys(panel.get("voiceChannels")).length === 0)
+    for (const [key, row] of Object.entries(config.channels)) {
+      if (!isRecord(row)) continue;
+      // The voice script reads a missing onDuty as on: written out so the panel shows the same.
+      const record = { ...row, onDuty: row.onDuty !== false };
+      if (
+        take({
+          file: "voiceChannels",
+          action: "import",
+          records: { [key]: record },
+        })
+      )
+        spansTaken++;
+      else refused.push(`span ${key}`);
+    }
+  panel.commit("local", undefined, { ...local, voiceImported: true });
+  log.info(
+    `took ${settingsTaken} voice settings and ${spansTaken} frequency ranges from ${adapter.resource} into the panel`,
   );
-  // The voice script reads a missing onDuty as on: written out so the panel shows the same.
-  const entries = Object.entries(found).flatMap(([key, v]) =>
-    isRecord(v) ? [[key, { ...v, onDuty: v.onDuty !== false }] as const] : [],
-  );
-  if (entries.length === 0) return false;
-  setImmediate(() => {
-    for (const [key, value] of entries)
-      panel.commit("voiceChannels", key, value);
-    log.info(
-      `${entries.length} frequency ranges taken from ${adapter.resource} into the Frequencies tab`,
+  if (refused.length > 0)
+    log.warn(
+      `${adapter.resource} values the panel refused, left out: ${refused.join(", ")}`,
     );
-  });
   return true;
 }
 
 /**
- * Hands everything over to a voice script that just started (or ai-core started while it ran). The players go before
- * the frequency spans: a span change re-checks every player's access, and one the voice script does not know yet
- * would lose a locked frequency.
+ * Hands everything over to a voice script that just started (or ai-core started while it ran): hooks, count reports,
+ * every loaded character's info, then settings and spans.
  */
 function handOver(adapter: VoiceAdapter): void {
   const run = (what: string, fn: (a: VoiceAdapter) => void) =>
     guarded(adapter, what, fn, undefined, log);
-  voiceItems.clear();
+  releaseItems();
   run("setHooks", (a) => a.setHooks(hooks));
   run("setCountReports", (a) => a.setCountReports(reportsCounts()));
   for (const player of players.all())
     run("setPlayer", (a) => a.setPlayer(player.source, infoOf(player)));
+  if (!importOnce(adapter)) return;
   run("setSettings", sendSettings);
-  if (!importChannels(adapter)) run("setChannels", sendChannels);
+  run("setChannels", sendChannels);
 }
+
+// Before the picker: the first hand-over's import goes through this rule.
+panel.rule("voiceChannels", (_key, next) =>
+  isRecord(next) && num(next.from, 0) > num(next.to, 0)
+    ? "ADMIN_VOICE_ERR_CHANNEL_RANGE"
+    : null,
+);
 
 /**
  * ai-core's voice layer: the running voice script gets its settings from ai-core's panel (Voice and Frequencies tabs),
@@ -137,16 +180,9 @@ const voices = new AdapterPicker({
   // Runs inside the constructor too, before `voices` exists: work on the adapter it gets.
   onSwitch: (next) => {
     if (next) handOver(next);
+    else releaseItems();
   },
 });
-
-setImmediate(seedFromConvars);
-
-panel.rule("voiceChannels", (_key, next) =>
-  isRecord(next) && num(next.from, 0) > num(next.to, 0)
-    ? "ADMIN_VOICE_ERR_CHANNEL_RANGE"
-    : null,
-);
 
 /** One send per tick and half: an import of many records changes the file once per record. */
 const queued = { settings: false, channels: false };

@@ -15,9 +15,14 @@ export const tgiannVoice: VoiceAdapter & { readonly version: string } = {
   setChannels: (channels) => {
     voice("setConfig", { channels });
   },
-  getChannels: () => {
+  getConfig: () => {
     const config = voice("getConfig");
-    return isRecord(config) && isRecord(config.channels) ? config.channels : {};
+    if (!isRecord(config) || !isRecord(config.settings))
+      throw new Error("getConfig gave no settings");
+    return {
+      settings: config.settings,
+      channels: isRecord(config.channels) ? config.channels : {},
+    };
   },
   setPlayer: (source, info) => {
     voice("setPlayerInfo", source, info);

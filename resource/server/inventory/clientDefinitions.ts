@@ -26,6 +26,15 @@ export class ClientItemDefinitions {
     });
   }
 
+  /**
+   * Whether the inventory defines an item: null while it gave no definitions at all (some inventories never do, or none
+   * was read yet), so a caller cannot tell "not defined" from "not known".
+   */
+  defines(name: string): boolean | null {
+    for (const _ in this.snapshot) return Object.hasOwn(this.snapshot, name);
+    return null;
+  }
+
   refresh(): void {
     const next = this.read();
     if (!next) return;

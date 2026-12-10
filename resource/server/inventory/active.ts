@@ -34,6 +34,10 @@ export const inventory = new InventoryLayer(
 );
 panel.onChange("settings", () => inventory.setChoice(settings.inventory));
 
+/** Whether the active inventory defines an item (its last read definitions); null when it gives none. */
+export const itemDefined = (name: string): boolean | null =>
+  clientDefinitions.defines(name);
+
 // Item count changes from inventories that report them; only the active one's reach scripts.
 for (const adapter of INVENTORIES)
   adapter.onCount?.((source, changes) => {

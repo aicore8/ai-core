@@ -10,6 +10,9 @@
     "setupDone": {
       "description": "Setup finished: Off: every player sees the setup notice after spawning and the panel opens on the setup guide.",
       "type": "boolean"
+    },
+    "voiceImported": {
+      "type": "boolean"
     }
   },
   "required": []
