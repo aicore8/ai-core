@@ -279,24 +279,6 @@
     "hintWhen": "vehicle",
     "hint": ""
   },
-  "voice_cycle": {
-    "resource": "ai-voice",
-    "description": "Change voice range",
-    "defaultKey": "F11",
-    "mapper": "keyboard",
-    "key": "",
-    "hintWhen": "",
-    "hint": ""
-  },
-  "voice_radio": {
-    "resource": "ai-voice",
-    "description": "Talk on the radio",
-    "defaultKey": "LMENU",
-    "mapper": "keyboard",
-    "key": "",
-    "hintWhen": "",
-    "hint": ""
-  },
   "police_alert_waypoint": {
     "resource": "ai-policealert",
     "description": "Set a waypoint to the last police alert",
