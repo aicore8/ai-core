@@ -1,0 +1,44 @@
+{
+  "$schema": "./schemas/voice.schema.json",
+  "modes": [
+    {
+      "label": "Whisper",
+      "distance": 1.5
+    },
+    {
+      "label": "Normal",
+      "distance": 3
+    },
+    {
+      "label": "Shouting",
+      "distance": 6
+    }
+  ],
+  "defaultMode": 2,
+  "cycle": true,
+  "rangeFactor": 3,
+  "radio": true,
+  "radioVolume": 30,
+  "maxRadioChannels": 3,
+  "radioSubmix": true,
+  "micClicks": true,
+  "syncNames": false,
+  "radioItem": true,
+  "megaphone": true,
+  "megaphoneRange": 40,
+  "talkingFace": true,
+  "radioAnim": false,
+  "radioAnimSet": "shoulder",
+  "radioAnimDict": "random@arrests",
+  "radioAnimClip": "generic_radio_enter",
+  "radioAnimFlag": 49,
+  "radioAnimInVehicle": true,
+  "phone": true,
+  "phoneVolume": 60,
+  "phoneSubmix": true,
+  "clientCalls": false,
+  "speaker": true,
+  "speakerRadius": 3,
+  "speakerVolume": 60,
+  "speakerBidirectional": true
+}
