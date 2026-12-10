@@ -2,6 +2,12 @@ import type { PanelSchema } from "@aicore8/shared";
 import { VRP_FILE } from "../../vrp/schema";
 import { VRP_TAB } from "../../vrp/tab";
 import { NEEDS_FILE, NEEDS_TAB } from "../../needs/schema";
+import {
+  VOICE_CHANNELS_FILE,
+  VOICE_CHANNELS_TAB,
+  VOICE_FILE,
+  VOICE_TAB,
+} from "../../voice/schema";
 import { accountsFile, accountsTab } from "./accounts";
 import { commandsFile, commandsTab } from "./commands";
 import { externalPanelsFile, externalTab } from "./external";
@@ -16,7 +22,7 @@ import type { ServiceChoices } from "./services";
 import { settingsFile } from "./settings";
 import { spawnTab } from "./spawn";
 
-/** ai-core's own panel: server settings, spawn points, character screen scene, job rules, paycheck offices, hunger and thirst, jobs, gangs and money accounts (`data/*.json`). */
+/** ai-core's own panel: server settings, spawn points, character screen scene, job rules, paycheck offices, hunger and thirst, voice, jobs, gangs and money accounts (`data/*.json`). */
 
 /** `accounts`: the account types at start, offered where an account is picked; `inventories` / `keySystems` / `alertSystems`: the adapters. */
 export function coreSchema(
@@ -55,6 +61,8 @@ export function coreSchema(
       externalPanels: externalPanelsFile,
       vrp: VRP_FILE,
       needs: NEEDS_FILE,
+      voice: VOICE_FILE,
+      voiceChannels: VOICE_CHANNELS_FILE,
     },
     tabs: [
       generalTab(choices),
@@ -63,6 +71,8 @@ export function coreSchema(
       rulesTab(accounts),
       paycheckOfficesTab,
       NEEDS_TAB,
+      VOICE_TAB,
+      VOICE_CHANNELS_TAB,
       jobsTab,
       gangsTab,
       accountsTab,

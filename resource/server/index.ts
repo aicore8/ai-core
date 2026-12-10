@@ -27,6 +27,7 @@ import "./setup";
 import "./world";
 import "./prison";
 import "./phone";
+import "./voice";
 import "./dispatch";
 import "./dispatch/compat";
 import "./medical";

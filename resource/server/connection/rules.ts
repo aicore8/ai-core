@@ -8,6 +8,7 @@ import { WEATHER_SYSTEMS } from "../world";
 import { FUEL_SYSTEMS } from "../fuel/registry";
 import { DOORLOCK_SYSTEMS } from "../doorlock/registry";
 import { GARAGE_SYSTEMS } from "../garages/registry";
+import { VOICES } from "../voice/registry";
 
 /** One script that makes others unneeded (`keep` runs, `remove` should go). */
 export interface Replacement {
@@ -35,6 +36,7 @@ const LAYERS: Array<{
   { ours: "ai-fuel", adapters: FUEL_SYSTEMS },
   { ours: "ai-doorlock", adapters: DOORLOCK_SYSTEMS },
   { ours: "ai-garages", adapters: GARAGE_SYSTEMS },
+  { ours: "ai-voice", adapters: VOICES },
 ];
 
 /** ai-* scripts that stand in for a third-party name: both can never run (one `provide`s the other's name). */
