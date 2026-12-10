@@ -75,22 +75,27 @@ const hooks: VoiceHooks = {
 
 const reportsCounts = () => inventory.active?.onCount !== undefined;
 
-/** The Voice tab's settings: only the keys the panel owns, the voice script keeps the rest. */
-function sendSettings(adapter: VoiceAdapter): void {
-  const settings = panel.get("voice");
-  adapter.setSettings(isRecord(settings) ? settings : {});
-}
-
-/** The Frequencies tab: every span (the voice script replaces them all). */
-function sendChannels(adapter: VoiceAdapter): void {
-  const channels = panel.get("voiceChannels");
-  adapter.setChannels(isRecord(channels) ? channels : {});
-}
-
 const same = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
 type Half = "settings" | "channels";
+
+/** What each half last sent to the running voice script (JSON): a queued send of the same data is skipped. */
+const lastSent: Record<Half, string> = { settings: "", channels: "" };
+
+/**
+ * Sends a half: the Voice tab's settings (only the keys the panel owns, the voice script keeps the rest) or every span
+ * of the Frequencies tab (the voice script replaces them all). `force` sends even what it sent last (a hand-over).
+ */
+function send(adapter: VoiceAdapter, half: Half, force: boolean): void {
+  const data = panel.get(half === "settings" ? "voice" : "voiceChannels");
+  const value = isRecord(data) ? data : {};
+  const json = JSON.stringify(value);
+  if (!force && json === lastSent[half]) return;
+  lastSent[half] = json;
+  if (half === "settings") adapter.setSettings(value);
+  else adapter.setChannels(value);
+}
 type VoiceConfig = ReturnType<VoiceAdapter["getConfig"]>;
 
 /** `local.json` markers: the half's first import went through, the panel is its store from then on. */
@@ -135,6 +140,14 @@ function importSettings(adapter: VoiceAdapter, config: VoiceConfig): void {
     );
 }
 
+const overlaps = (
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+): boolean => num(a.from, 0) <= num(b.to, 0) && num(b.from, 0) <= num(a.to, 0);
+
+/** The fields that decide who may join a span. */
+const ACCESS_KEYS = ["from", "to", "jobs", "gangs", "onDuty"] as const;
+
 /**
  * A span as the voice script enforces it, every access field written out (the panel would fill a missing one from its
  * new-record template, police only), or why the panel cannot hold it. Null for a span the voice script ignores too.
@@ -160,38 +173,71 @@ function spanRecord(
 }
 
 /**
+ * Why a voice span cannot join the panel's spans, or null: a key the panel has with other access (the panel's would
+ * win), or a range over one of the panel's spans (the voice script takes the first span that covers a channel, so the
+ * panel's could open it).
+ */
+function clash(
+  key: string,
+  record: Record<string, unknown>,
+  panelSpans: Record<string, unknown>,
+): string | null {
+  const own = panelSpans[key];
+  if (isRecord(own))
+    return ACCESS_KEYS.every((k) => same(own[k], record[k]))
+      ? null
+      : "differs from the panel's span of that key";
+  for (const [other, span] of Object.entries(panelSpans))
+    if (isRecord(span) && overlaps(record, span))
+      return `overlaps the panel's span ${other}`;
+  return null;
+}
+
+/**
  * The voice script's spans the panel lacks come into the Frequencies tab, all or none: a span the panel would refuse
- * (an unknown job or gang, a key it cannot hold) keeps the voice script on its own spans, since dropping it would open
- * its frequencies to everyone. False then; logged with each reason on every hand-over until it is fixed.
+ * (an unknown job or gang, a key it cannot hold, a clash with the panel's own spans) keeps the voice script on its own
+ * spans, since dropping it would open its frequencies to everyone. False then; logged with each reason on every
+ * hand-over until it is fixed.
  */
 function importChannels(adapter: VoiceAdapter, config: VoiceConfig): boolean {
   const panelSpans = panel.get("voiceChannels");
   const records: Record<string, Record<string, unknown>> = {};
   const refused: string[] = [];
   for (const [key, row] of Object.entries(config.channels)) {
-    if (key in panelSpans || !isRecord(row)) continue;
+    if (!isRecord(row)) continue;
     const record = spanRecord(key, row);
     if (record === null) continue;
+    if (typeof record === "string") {
+      refused.push(`${key} (${record})`);
+      continue;
+    }
     const error =
-      typeof record === "string"
-        ? record
+      clash(key, record, panelSpans) ??
+      (key in panelSpans
+        ? null
         : panel.check({
             file: "voiceChannels",
             action: "import",
             records: { [key]: record },
-          });
+          }));
     if (error) refused.push(`${key} (${error})`);
-    else if (typeof record !== "string") records[key] = record;
+    else if (!(key in panelSpans)) records[key] = record;
+  }
+  const count = Object.keys(records).length;
+  if (refused.length === 0 && count > 0) {
+    const result = panel.apply(0, {
+      file: "voiceChannels",
+      action: "import",
+      records,
+    });
+    if (!result.ok) refused.push(`all (${result.error})`);
   }
   if (refused.length > 0) {
     log.warn(
-      `${adapter.resource} keeps its own frequency ranges, the panel cannot take: ${refused.join(", ")}. Fix them in ${adapter.resource} (or add the jobs and gangs) and restart it; the Frequencies tab is not sent until then`,
+      `${adapter.resource} keeps its own frequency ranges, the panel cannot take: ${refused.join(", ")}. Fix them in ${adapter.resource} or in the Frequencies tab (or add the jobs and gangs) and restart it; the Frequencies tab is not sent until then`,
     );
     return false;
   }
-  const count = Object.keys(records).length;
-  if (count > 0)
-    panel.apply(0, { file: "voiceChannels", action: "import", records });
   mark("channels");
   log.info(
     `took ${count} frequency ranges from ${adapter.resource} into the panel`,
@@ -207,17 +253,20 @@ function queue(half: Half): void {
   setImmediate(() => {
     queued[half] = false;
     if (!owns(half)) return;
-    if (half === "settings")
-      voices.call("setSettings", sendSettings, undefined);
-    else voices.call("setChannels", sendChannels, undefined);
+    voices.call(
+      half === "settings" ? "setSettings" : "setChannels",
+      (a) => send(a, half, false),
+      undefined,
+    );
   });
 }
 
 /**
  * Hands everything over to a voice script that just started (or ai-core started while it ran): hooks, count reports,
- * every loaded character's info, then settings and spans. The first time a voice script runs on this server, what it
- * runs with (its files and pma-voice's cfg convars) comes into the panel first; while it cannot be read, nothing of
- * that half is sent (sending the panel would replace what it enforces).
+ * settings and spans, then every loaded character's info (a report is decided on the spans it will run with). The
+ * first time a voice script runs on this server, what it runs with (its files and pma-voice's cfg convars) comes into
+ * the panel first; while that cannot be done, nothing of that half is sent (sending the panel would replace what it
+ * enforces).
  */
 function handOver(adapter: VoiceAdapter): void {
   const run = (what: string, fn: (a: VoiceAdapter) => void) =>
@@ -225,16 +274,16 @@ function handOver(adapter: VoiceAdapter): void {
   releaseItems();
   run("setHooks", (a) => a.setHooks(hooks));
   run("setCountReports", (a) => a.setCountReports(reportsCounts()));
-  for (const player of players.all())
-    run("setPlayer", (a) => a.setPlayer(player.source, infoOf(player)));
   const config =
     owns("settings") && owns("channels")
       ? null
       : guarded(adapter, "getConfig", (a) => a.getConfig(), null, log);
   if (config && !owns("settings")) importSettings(adapter, config);
   if (config && !owns("channels")) importChannels(adapter, config);
-  queue("settings");
-  queue("channels");
+  if (owns("settings")) run("setSettings", (a) => send(a, "settings", true));
+  if (owns("channels")) run("setChannels", (a) => send(a, "channels", true));
+  for (const player of players.all())
+    run("setPlayer", (a) => a.setPlayer(player.source, infoOf(player)));
 }
 
 // Before the picker: the first hand-over's import goes through this rule.
@@ -253,7 +302,7 @@ const voices = new AdapterPicker({
   category: "voice",
   adapters: VOICES,
   log,
-  // Runs inside the constructor too, before `voices` exists: work on the adapter it gets (queue sends a tick later).
+  // Runs inside the constructor too, before `voices` exists: work on the adapter it gets.
   onSwitch: (next) => {
     if (next) handOver(next);
     else releaseItems();
