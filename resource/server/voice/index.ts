@@ -93,7 +93,10 @@ function importChannels(adapter: VoiceAdapter): boolean {
     {},
     log,
   );
-  const entries = Object.entries(found).filter(([, v]) => isRecord(v));
+  // The voice script reads a missing onDuty as on: written out so the panel shows the same.
+  const entries = Object.entries(found).flatMap(([key, v]) =>
+    isRecord(v) ? [[key, { ...v, onDuty: v.onDuty !== false }] as const] : [],
+  );
   if (entries.length === 0) return false;
   setImmediate(() => {
     for (const [key, value] of entries)

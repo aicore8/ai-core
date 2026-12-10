@@ -12,6 +12,7 @@ import gangsFile from "../../../data/gangs.json";
 import jobsFile from "../../../data/jobs.json";
 import paycheckOfficesFile from "../../../data/paycheckOffices.json";
 import settingsFile from "../../../data/settings.json";
+import voiceFile from "../../../data/voice.json";
 import en from "../../../locales/en.json";
 
 /** The data files as the panel gets them: without their editor-only `$schema` key. */
@@ -24,6 +25,18 @@ const gangs = data(gangsFile);
 const jobs = data(jobsFile);
 const paycheckOffices = data(paycheckOfficesFile);
 const settings = data(settingsFile);
+const voice = data(voiceFile);
+// One locked frequency span so the Frequencies tab shows a record.
+const voiceChannels = {
+  police: {
+    label: "Police",
+    from: 1,
+    to: 10,
+    jobs: ["police"],
+    onDuty: true,
+    anim: "",
+  },
+};
 
 /**
  * Browser preview only: `?view=admin#/admin/ai-core/<tab>?key=<record>` opens the panel with ai-core's real schema and
@@ -224,6 +237,8 @@ export function mockAdminOpen():
       keybinds,
       commands,
       vrp,
+      voice,
+      voiceChannels,
     },
   };
   return {
