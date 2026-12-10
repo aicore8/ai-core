@@ -31,8 +31,7 @@ export class ClientItemDefinitions {
    * was read yet), so a caller cannot tell "not defined" from "not known".
    */
   defines(name: string): boolean | null {
-    for (const _ in this.snapshot) return Object.hasOwn(this.snapshot, name);
-    return null;
+    return this.sent.size > 0 ? this.sent.has(name) : null;
   }
 
   refresh(): void {

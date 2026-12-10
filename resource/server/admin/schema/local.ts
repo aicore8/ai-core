@@ -8,8 +8,16 @@ import { bool } from "./specs";
 export const localFile: FileSpec = {
   kind: "settings",
   sync: "admin",
-  sections: { setupDone: bool, voiceImported: bool },
-  defaults: { setupDone: false, voiceImported: false },
+  sections: {
+    setupDone: bool,
+    voiceSettingsImported: bool,
+    voiceChannelsImported: bool,
+  },
+  defaults: {
+    setupDone: false,
+    voiceSettingsImported: false,
+    voiceChannelsImported: false,
+  },
 };
 
 /** This server tab: the setup guide's state. */
