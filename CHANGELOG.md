@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.8.0](https://github.com/aicore8/ai-core/compare/v0.7.1...v0.8.0) (2026-12-11)
+
+
+### New Features
+
+* **voice:** feed tgiann-voice from ai-core's panel, characters and inventory ([bea1015](https://github.com/aicore8/ai-core/commit/bea1015899e95eb1ee2991d5ad8422f36cb83751))
+
+
+### Bug Fixes
+
+* **voice:** check the span import's result, refuse spans that clash with the panel's, send spans before player reports ([ed07f27](https://github.com/aicore8/ai-core/commit/ed07f27b72fc22ad23c3ffa3bca253712000380a))
+* **voice:** fail-closed span import with explicit access fields, per-half import markers, constant-time item lookup ([c7d8f8f](https://github.com/aicore8/ai-core/commit/c7d8f8fd457d43fc92e0e07a2ab1d42fbe302226))
+* **voice:** imported spans keep the voice script's on-duty default; voice tabs in the panel preview ([0c66b81](https://github.com/aicore8/ai-core/commit/0c66b819352a9bf80d2f3d5407065e87a7f5db91))
+* **voice:** mark a sent half only after the call, compare span job and gang lists as sets ([6e24943](https://github.com/aicore8/ai-core/commit/6e2494340ba0a1a8720aa1f24d32b842894c134d))
+* **voice:** one-time import of the voice script's settings and spans, cached item definitions, usable items given back ([c4c8ef6](https://github.com/aicore8/ai-core/commit/c4c8ef6d47ce16b79c58bdd10adb9295dda217d1))
+
+
+### Performance
+
+* **ui:** ship the variable Inter and Unbounded fonts, 11 font files instead of 64 ([bb1d80d](https://github.com/aicore8/ai-core/commit/bb1d80db81d2fee555a997cc99f31785bef6247e))
+
+
+### Documentation
+
+* **voice:** held frequencies wait for duty ([01d6c2c](https://github.com/aicore8/ai-core/commit/01d6c2c9a8604546737972b6bc54d926622f8424))
+
+
+### Miscellaneous Chores
+
+* **voice:** default Voice and Frequencies panel files ([9f0664f](https://github.com/aicore8/ai-core/commit/9f0664f884b5c15fee7888d73fb9588b5952f0ea))
+* **voice:** drop ai-voice's keybinds, tgiann-voice uses GTA key mappings ([5dcf4aa](https://github.com/aicore8/ai-core/commit/5dcf4aa53fc8ed996738ebacf908a8ab0fd2dff4))
+
 ## [0.7.1](https://github.com/aicore8/ai-core/compare/v0.7.0...v0.7.1) (2026-12-08)
 
 
