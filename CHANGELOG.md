@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/aicore8/ai-core/compare/v0.8.0...v0.8.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **lib:** unrestricted Lua commands no longer pass false to IsPlayerAceAllowed ([d266c2d](https://github.com/aicore8/ai-core/commit/d266c2db382375580c807b7aeafa2ab69dfeb828))
+
 ## [0.8.0](https://github.com/aicore8/ai-core/compare/v0.7.1...v0.8.0) (2026-12-11)
 
 
