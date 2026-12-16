@@ -143,10 +143,15 @@ return function(name, options, handler)
     local names = type(name) == 'table' and name or { name }
     for i, n in ipairs(names) do names[i] = n:lower() end
     local restricted = options.restricted or false
-    local aces = restricted == false and nil
-        or restricted == true and { 'ai.admin' }
-        or type(restricted) == 'table' and restricted
-        or { restricted }
+    ---@type string[]?
+    local aces
+    if restricted == true then
+        aces = { 'ai.admin' }
+    elseif type(restricted) == 'table' then
+        aces = restricted
+    elseif restricted then
+        aces = { restricted }
+    end
     local params = options.params or {}
     local usage = { '/' .. names[1] }
     for _, p in ipairs(params) do usage[#usage + 1] = p.optional and ('[%s]'):format(p.name) or ('<%s>'):format(p.name) end
