@@ -58,7 +58,7 @@ Owner decision (ported from the owner's Qbox paycheck office): panel `paycheck.m
 - ESX `xPlayer.job` and QB `PlayerData.job` show the **current job**: the on-duty job, or when off duty the last job the character was on duty in (then the first job, then the unemployed job). `onduty` mirrors the duty state.
 - QB `PlayerData.gang` shows the active gang (or "none"). ESX has no gangs.
 - Qbox scripts also get the `jobs` and `gangs` maps (all memberships with grades).
-- A bridge `setJob` / `SetGang` call from a ready-made script adds or updates that membership and makes it current; it deletes other memberships only when multiple is off.
+- A bridge `setJob` / `SetGang` call from a ready-made script adds or updates that membership; it deletes other memberships only when multiple is off, and then the new one is the current one. With multiple on it does not switch the current job: that stays the on-duty job, else the last one on duty. A new job becomes current only when the character is off duty and the job goes on duty by itself (`defaultDuty`, not a station job), or when the ESX call passes `onDuty = true`. A new gang becomes active only when none is active; Qbox's `SetGang` also makes it the active gang, Qbox's `SetJob` does not change the primary job.
 
 ## Permissions and sync
 
