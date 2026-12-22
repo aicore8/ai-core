@@ -8,9 +8,9 @@ Owner decision: a character can hold several jobs at once (an admin can give one
 |---|---|---|
 | Multiple allowed | `multiJob` on/off | `multiGang` on/off |
 | Maximum per character (when on) | `maxJobs` | `maxGangs` |
-| State after joining the server | off duty (default) or restore last duty | last active gang (default) or none |
+| State after joining the server | last duty job with `restoreDuty`, else the first `defaultDuty` job (not a station job), else off duty | last active gang (saved) |
 
-With multiple off, a character has exactly one job / at most one gang, and giving a new one replaces the old one (classic ESX/QB behaviour). Turning multiple off while characters hold several keeps their current/active one and asks the admin in the panel before dropping the others.
+With multiple off, a character has exactly one job / at most one gang, and giving a new one replaces the old one (classic ESX/QB behaviour). Turning multiple off drops nothing by itself: a character keeps what it holds until the next new job / gang replaces all of it.
 
 ## Jobs
 
@@ -49,7 +49,7 @@ Owner decision (ported from the owner's Qbox paycheck office): panel `paycheck.m
 - Definitions (name, label, grades with label, salary for jobs, permissions) are panel content: `data/jobs.json` and `data/gangs.json` in ai-core. The shipped records are qb-core's defaults (`shared/jobs.lua`, `shared/gangs.lua`) in our shape, except `police`, `ambulance`, `mechanic` and `unemployed`, which keep ai-core's own values; QB's `none` gang is not a record (no active gang = none).
 - A job's `listed` switch ("Listed in the job center", default off) marks a job anyone may take at a job center: the ESX bridge's `GetJobs()` answers `whitelisted = not listed` (esx_joblisting). ai-cityhall keeps its own offer list in its panel.
 - Scripts can add definitions at runtime (`RegisterJobDefinition` / `RegisterGangDefinition`, `runtime.ts`): owned by the registering resource and gone when it stops, never saved to the panel files, a panel record of the same name always wins. Members of a definition that is gone keep the membership (no salary: no grade to pay), like a job deleted in the panel.
-- Memberships are player data: `character_jobs` and `character_gangs` tables (`char_id`, `job` | `gang`, `grade`), PRIMARY KEY (`char_id`, `job` | `gang`), index (`job` | `gang`, `char_id`, `grade`) for member lists (`GetJobMembers`, keyset pages: 1.5M memberships, 0.7-0.9 ms per 100-row page at any depth).
+- Memberships are player data: `ai_core_character_jobs` and `ai_core_character_gangs` tables (`char_id`, `job` | `gang`, `grade`), PRIMARY KEY (`char_id`, `job` | `gang`), index (`job` | `gang`, `char_id`, `grade`) for member lists (`GetJobMembers`, keyset pages: 1.5M memberships, 0.7-0.9 ms per 100-row page at any depth).
 - Duty / active gang: one value per character each (job name or none, gang name or none). The active gang is saved with the character; duty is in memory unless the restore setting is on.
 - Job and gang money lives in the shared accounts table (owner type `job` / `gang`), with atomic updates and the ledger.
 
@@ -65,10 +65,6 @@ Owner decision (ported from the owner's Qbox paycheck office): panel `paycheck.m
 - Each membership is mirrored to an ACL principal (`ai.job.<name>` / `ai.gang.<name>` with grade inheritance), so non-ai resources can check them with `IsPlayerAceAllowed`. Duty and active gang are checked through core exports (or the bridge fields).
 - The character's own memberships, grades, duty and active gang reach only its client, as snapshot + delta.
 - Live on-duty counts per job (police online, EMS online) through per-key GlobalState: counts only, never member lists.
-
-## Hooks
-
-Cancellable server hooks for: job/gang added, removed, grade changed, duty on/off, active gang changed, salary paid.
 
 ## Reference
 
