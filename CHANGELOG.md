@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.2](https://github.com/aicore8/ai-core/compare/v0.8.1...v0.8.2) (2026-12-22)
+
+
+### Documentation
+
+* **jobs:** say when a job set by another script becomes the current one ([5d0ebd6](https://github.com/aicore8/ai-core/commit/5d0ebd66c668c19bd1d67cf9059a68d578cea51c))
+* **rules:** match the rules and notes to the current code ([e55cfd5](https://github.com/aicore8/ai-core/commit/e55cfd5b50e6f8e42719929ab52b49df4c4c8d44))
+
+
+### Miscellaneous Chores
+
+* **data:** list the chat visibility and police keybinds ([521d483](https://github.com/aicore8/ai-core/commit/521d483a4837908a9e5ea9dc5f7a0f4c29eed95a))
+
 ## [0.8.1](https://github.com/aicore8/ai-core/compare/v0.8.0...v0.8.1) (2026-12-16)
 
 
