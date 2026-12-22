@@ -386,5 +386,32 @@
     "key": "",
     "hintWhen": "",
     "hint": ""
+  },
+  "chat_visibility": {
+    "resource": "ai-chat",
+    "description": "Chat messages: fade, stay or hide",
+    "defaultKey": "F7",
+    "mapper": "keyboard",
+    "key": "",
+    "hintWhen": "",
+    "hint": ""
+  },
+  "police_breakcuffs": {
+    "resource": "ai-police",
+    "description": "Try to break soft cuffs",
+    "defaultKey": "Z",
+    "mapper": "keyboard",
+    "key": "",
+    "hintWhen": "",
+    "hint": ""
+  },
+  "police_panic": {
+    "resource": "ai-police",
+    "description": "Police panic button",
+    "defaultKey": "",
+    "mapper": "keyboard",
+    "key": "",
+    "hintWhen": "",
+    "hint": ""
   }
 }
